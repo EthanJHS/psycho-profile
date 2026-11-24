@@ -1,0 +1,185 @@
+'use client'
+
+// 진로 리포트 견본 + 상품·가격 — 무료 결과(result)·홈(home)·판매 페이지의 결과 없는 화면(career)이 같이 쓴다 (2026-11-24)
+// 가짜 흐림 대신, 가상 인물의 실제 리포트 일부(lib/career/sample-excerpt.ts)를 그대로 보여 준다.
+// 원칙: 견본은 가상 인물이라고 바로 위에 밝히고, 아직 받지 않은 흥미·가치를 추정해 "내 결과"처럼 보이게 하지 않는다.
+import Link from 'next/link'
+import { useEffect, useRef, useState } from 'react'
+import type { Plan } from '@/lib/paid-v2/items'
+import { PRICES, formatWon } from '@/lib/career/pricing'
+import { STAGE_LABEL, PLAN_INFO, PRODUCT_COPY, COMMON_CHAPTERS, type SellableStage } from '@/lib/career/products'
+import type { CareerPreviewData } from '@/lib/career/sample-excerpt'
+import { RenderBlock } from '@/components/career/ReportView'
+import { GOLD, GOLD_BRIGHT, GOLD_SOFT, TEXT, MUTED, FAINT, GOLD_BUTTON } from '@/lib/theme'
+
+const SERIF = 'var(--font-serif), "Nanum Myeongjo", "Noto Serif KR", serif'
+const STAGES: SellableStage[] = ['college', 'jobseeker', 'worker']
+const PLANS: Plan[] = ['find', 'do', 'both']
+type Concern = 'find' | 'do' | 'curious'
+const CONCERNS: { id: Concern; label: string }[] = [
+  { id: 'find', label: '어떤 일을 해야 할지 모르겠어요' },
+  { id: 'do', label: '지금 하는 공부·준비·일에서 막혀요' },
+  { id: 'curious', label: '그냥 내 성격이 궁금했어요' },
+]
+
+export type CareerPreviewEvent =
+  | { type: 'concern'; concern: Concern }
+  | { type: 'sample'; stage: SellableStage; plan: 'find' | 'do' }
+  | { type: 'cta'; stage: SellableStage; plan: Plan }
+
+const chip = (on: boolean): React.CSSProperties => ({
+  padding: '9px 12px', borderRadius: 999, fontSize: 13.5, cursor: 'pointer', lineHeight: 1.3,
+  border: `1.5px solid ${on ? GOLD_BRIGHT : GOLD_SOFT}`, background: on ? 'rgba(200,160,48,0.14)' : 'transparent',
+  color: on ? TEXT : MUTED, fontWeight: on ? 800 : 500,
+})
+
+export default function CareerPreview({ data, mode, onEvent, id = 'career-preview' }: {
+  data: CareerPreviewData
+  mode: 'result' | 'home' | 'career'
+  onEvent?: (e: CareerPreviewEvent) => void
+  id?: string
+}) {
+  const [concern, setConcern] = useState<Concern | null>(null)
+  const [stage, setStage] = useState<SellableStage>('jobseeker')
+  const [plan, setPlan] = useState<Plan>('find')
+  const samplePlan: 'find' | 'do' = plan === 'do' ? 'do' : 'find'
+  const excerpt = data.excerpts[`${stage}-${samplePlan}`]
+
+  // 견본이 처음 화면에 들어왔을 때 한 번만 기록
+  const sampleRef = useRef<HTMLDivElement>(null)
+  const seenRef = useRef(false)
+  const latest = useRef({ stage, samplePlan, onEvent })
+  useEffect(() => { latest.current = { stage, samplePlan, onEvent } })
+  useEffect(() => {
+    const el = sampleRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || seenRef.current) return
+      seenRef.current = true
+      const l = latest.current
+      l.onEvent?.({ type: 'sample', stage: l.stage, plan: l.samplePlan })
+    }, { threshold: 0.3 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
+  function pickConcern(c: Concern) {
+    setConcern(c)
+    if (c !== 'curious') setPlan(c)
+    onEvent?.({ type: 'concern', concern: c })
+  }
+
+  const cta = mode === 'career'
+    ? { href: '/hexaco-test?start=1', label: '무료 원형 검사부터 시작하기 →' }
+    : { href: `/career?stage=${stage}&plan=${plan}`, label: `${STAGE_LABEL[stage]} · ${PLAN_INFO[plan].name} ${formatWon(PRICES[plan])} 자세히 보기 →` }
+
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} style={{ scrollMarginTop: 72 }}>
+      <div style={{ textAlign: 'center', marginBottom: 18 }}>
+        <p style={{ fontSize: 11, fontWeight: 700, color: GOLD, letterSpacing: '0.22em', marginBottom: 8 }}>CORE CAREER</p>
+        <h2 id={`${id}-title`} style={{ fontFamily: SERIF, fontSize: 22, fontWeight: 700, color: TEXT, lineHeight: 1.4, marginBottom: 8, textWrap: 'balance' }}>
+          추가 질문으로 정리하는<br />나의 진로·실행 계획
+        </h2>
+        <p style={{ fontSize: 14, color: MUTED, lineHeight: 1.7 }}>
+          무료 검사의 성격 점수에 흥미·가치·지금 막히는 점 질문을 더해 만드는 리포트예요. 직무 후보는 새로 답한 흥미와 가치를 중심으로 골라요.
+        </p>
+      </div>
+
+      {mode === 'result' && (
+        <div style={{ marginBottom: 18 }}>
+          <p style={{ fontSize: 13.5, color: TEXT, fontWeight: 700, marginBottom: 8 }}>지금 가장 궁금한 건 무엇인가요? <span style={{ fontWeight: 400, color: FAINT }}>(선택)</span></p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {CONCERNS.map(c => (
+              <button key={c.id} type="button" aria-pressed={concern === c.id} onClick={() => pickConcern(c.id)} style={chip(concern === c.id)}>{c.label}</button>
+            ))}
+          </div>
+          {concern === 'curious' && (
+            <p style={{ fontSize: 13.5, color: MUTED, lineHeight: 1.7, marginTop: 10 }}>
+              좋아요. 아래 &ldquo;내 결과 링크 복사&rdquo;로 결과를 저장하거나 친구와 비교해 보세요. 진로 리포트가 무엇을 주는지 궁금해지면 아래 견본을 봐 주세요.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* 시기 선택 — 선택 상태는 테두리·굵기로, 금색 채움은 주 버튼에만 */}
+      <div role="tablist" aria-label="시기 선택" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 10 }}>
+        {STAGES.map(s => (
+          <button key={s} type="button" role="tab" aria-selected={stage === s} onClick={() => setStage(s)} style={{ ...chip(stage === s), textAlign: 'center' }}>{STAGE_LABEL[s]}</button>
+        ))}
+      </div>
+
+      {/* 견본 */}
+      <div ref={sampleRef} style={{ border: `1px solid ${GOLD_SOFT}`, borderRadius: 16, background: 'rgba(20,15,24,0.75)', overflow: 'hidden' }}>
+        <div style={{ display: 'flex', borderBottom: `1px solid ${GOLD_SOFT}` }} role="tablist" aria-label="견본 종류">
+          {(['find', 'do'] as const).map(p => (
+            <button key={p} type="button" role="tab" aria-selected={samplePlan === p} onClick={() => setPlan(p)} style={{
+              flex: 1, padding: '11px 0', fontSize: 13.5, cursor: 'pointer', border: 'none',
+              borderBottom: `2px solid ${samplePlan === p ? GOLD_BRIGHT : 'transparent'}`,
+              background: 'transparent', color: samplePlan === p ? TEXT : MUTED, fontWeight: samplePlan === p ? 800 : 500,
+            }}>{PLAN_INFO[p].name} 견본</button>
+          ))}
+        </div>
+        <div style={{ padding: '14px 16px 16px' }}>
+          <p style={{ fontSize: 11.5, fontWeight: 700, color: GOLD_BRIGHT, letterSpacing: '0.12em', marginBottom: 4 }}>
+            가상 인물 견본 · {STAGE_LABEL[stage]} · {PLAN_INFO[samplePlan].name}
+          </p>
+          {excerpt ? (
+            <>
+              <p style={{ fontSize: 14.5, fontWeight: 700, color: TEXT, lineHeight: 1.5 }}>{excerpt.who}</p>
+              <p style={{ fontSize: 13, color: FAINT, lineHeight: 1.65, margin: '6px 0 14px' }}>
+                이 인물의 가상 응답으로 실제 리포트와 같은 규칙에 따라 만든 일부예요. 내 리포트는 내가 추가로 답한 흥미·가치에 따라 달라지고, 근거가 부족하면 직무 추천을 보류할 수 있어요.
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {excerpt.items.map((it, i) => (
+                  <div key={i}>
+                    <p style={{ fontSize: 12, color: GOLD_BRIGHT, marginBottom: 6 }}>— {it.chapter}</p>
+                    <RenderBlock b={it.block} />
+                    {it.trimmed && <p style={{ fontSize: 12.5, color: FAINT, marginTop: 6 }}>견본에서는 1순위 후보만 보여 드려요. 실제 리포트에는 후보가 더 있어요.</p>}
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p style={{ fontSize: 13.5, color: MUTED }}>이 조합의 견본을 준비하지 못했어요.</p>
+          )}
+        </div>
+      </div>
+      <p style={{ fontSize: 13, color: FAINT, lineHeight: 1.6, margin: '10px 2px 16px' }}>{COMMON_CHAPTERS}</p>
+
+      {/* 상품·가격 — 이름·맞는 고민·받는 것·질문 수·가격을 한 묶음으로 */}
+      <div role="radiogroup" aria-label="상품 선택" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
+        {PLANS.map(p => {
+          const on = plan === p
+          const receives = p === 'both' ? '탐색과 향상 내용을 모두' : PRODUCT_COPY[stage][p]
+          return (
+            <button key={p} type="button" role="radio" aria-checked={on} onClick={() => setPlan(p)} style={{
+              textAlign: 'left', cursor: 'pointer', borderRadius: 14, padding: '12px 14px',
+              border: `1.5px solid ${on ? GOLD_BRIGHT : GOLD_SOFT}`, background: on ? 'rgba(200,160,48,0.1)' : 'rgba(255,255,255,0.02)',
+            }}>
+              <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
+                <span style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 700, color: TEXT }}>{PLAN_INFO[p].name}</span>
+                <span style={{ fontSize: 16, fontWeight: 800, color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{formatWon(PRICES[p])}</span>
+              </span>
+              <span style={{ display: 'block', fontSize: 13.5, color: MUTED, marginTop: 3 }}>{PLAN_INFO[p].fit}</span>
+              <span style={{ display: 'block', fontSize: 13, color: FAINT, marginTop: 4, lineHeight: 1.55 }}>
+                {receives} · 추가 질문 {data.counts[`${stage}-${p}`]}개{p === 'do' ? ' · 직무 추천은 들어 있지 않아요' : ''}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      <div style={{ textAlign: 'center' }}>
+        <Link href={cta.href} onClick={() => onEvent?.({ type: 'cta', stage, plan })} style={{
+          display: 'inline-block', padding: '14px 22px', borderRadius: 999, background: GOLD_BUTTON, color: '#1a1206',
+          fontSize: 14.5, fontWeight: 800, textDecoration: 'none', boxShadow: '0 8px 28px rgba(200,160,48,0.22)',
+        }}>{cta.label}</Link>
+        <p style={{ fontSize: 13, color: FAINT, marginTop: 10, lineHeight: 1.6 }}>
+          {mode === 'career'
+            ? '진로 리포트는 무료 검사 결과를 바탕으로 만들어요. 검사를 마친 뒤 이 화면으로 돌아오면 결제할 수 있어요.'
+            : '결제 전에 범위와 환불 조건을 한 번 더 보여 드려요.'}
+        </p>
+      </div>
+    </section>
+  )
+}

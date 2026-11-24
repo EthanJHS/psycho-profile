@@ -3,13 +3,10 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import type { Block, CareerReport } from '@/lib/career/report-content'
+import { GOLD, GOLD_SOFT, TEXT, MUTED, FAINT } from '@/lib/theme'
+export { GOLD, GOLD_SOFT, TEXT, MUTED, FAINT } from '@/lib/theme'
 
 // 진로 리포트 본문 — 실제 리포트와 품질 검토용 샘플이 같은 화면을 씀
-export const GOLD = '#c8a030'
-export const GOLD_SOFT = 'rgba(200,160,48,0.25)'
-export const TEXT = '#efe6d2'
-export const MUTED = 'rgba(239,230,210,0.66)'
-export const FAINT = 'rgba(239,230,210,0.42)'
 const SERIF = 'var(--font-serif), serif'
 const NUMERALS = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ', 'Ⅺ', 'Ⅻ']
 
@@ -73,7 +70,7 @@ function FormBlock({ b }: { b: FormB }) {
   )
 }
 
-function RenderBlock({ b }: { b: Block }) {
+export function RenderBlock({ b }: { b: Block }) {
   switch (b.type) {
     case 'text': return <p style={{ fontSize: 14.5, color: MUTED, lineHeight: 1.85 }}>{b.text}</p>
     case 'note': return <p style={{ fontSize: 12, color: FAINT, lineHeight: 1.6 }}>{b.text}</p>

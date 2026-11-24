@@ -8,15 +8,11 @@ import { rememberOrder, forgetOrder } from '@/lib/career/my-reports'
 import { formatWon } from '@/lib/career/pricing'
 import { LIFE_STAGES, type LifeStage, type Plan } from '@/lib/paid-v2/items'
 import { PRIVACY_CONTACT } from '@/lib/consent'
+import { GOLD, TEXT, MUTED, FAINT, GOLD_BUTTON } from '@/lib/theme'
 
 // 결제 후 돌아오는 화면 — 결제 확정(페이앱 알림)을 기다렸다가 추가 질문으로 이어준다.
 // 결제창이 새 창·탭에서 끝나도 이어갈 수 있게, 주문에 저장된 무료 결과 코드로 이 탭의 검사 결과를 복원
-const GOLD = '#c8a030'
-const TEXT = '#efe6d2'
-const MUTED = 'rgba(239,230,210,0.66)'
-const FAINT = 'rgba(239,230,210,0.45)'
 const SERIF = 'var(--font-serif), serif'
-const GOLD_BUTTON = 'linear-gradient(135deg, #a8781f 0%, #e2c064 50%, #a8781f 100%)'
 const PLAN_LABEL: Record<Plan, string> = { find: '탐색', do: '향상', both: '탐색+향상 묶음' }
 
 interface Order {

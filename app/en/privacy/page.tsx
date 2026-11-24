@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { PRIVACY_VERSION_EN, PRIVACY_CONTACT } from '@/lib/consent'
+import { GOLD, TEXT, MUTED } from '@/lib/theme'
 
 // 영어판 개인정보 처리방침 — EU·영국 GDPR과 미국 이용자를 기준으로 작성 (법률 검토 전 초안)
 export const metadata: Metadata = {
@@ -7,9 +8,6 @@ export const metadata: Metadata = {
   description: 'What CORE TRAIT collects, why, and how long we keep it.',
 }
 
-const GOLD = '#c8a030'
-const TEXT = '#efe6d2'
-const MUTED = 'rgba(239,230,210,0.68)'
 const LINE = 'rgba(200,160,48,0.22)'
 const OPERATOR_EN = 'CORE TRAIT (independently operated)'
 

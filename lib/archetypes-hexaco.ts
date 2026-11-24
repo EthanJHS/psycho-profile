@@ -12,7 +12,7 @@ export interface ArchetypeDetail {
   light: string     // 빛의 면 한 줄 (원형 상징, 능력 장담 금지)
   shadow: string    // 그림자의 면 한 줄
   shortDesc: string // 2–3줄 원형 소개 ("이 원형은 ~")
-  traits: string[]  // 핵심 특성 4개
+  traits: string[]  // 핵심 특성 4개 — 성향 표현(~지향·~추구), 능력·신뢰도 장담 금지
 }
 
 export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
@@ -24,7 +24,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '원칙과 책임감으로 주변을 지탱하려는 신뢰의 닻',
     shadow: '책임을 혼자 떠안을 때 스스로를 소진시키기 쉽고, 익숙한 방식을 지키려다 변화에 늦을 수 있어요',
     shortDesc: '이 원형은 약속을 지키고 규범을 존중하는 것을 삶의 기준으로 삼는 모습으로 그려져요. 공동체와 관계 안에서 맡은 책임을 다하려는 마음이 중심에 있어요.',
-    traits: ['강한 책임감', '일관된 원칙', '타인을 향한 진심', '안정적 신뢰성'],
+    traits: ['책임감', '일관된 원칙', '타인을 향한 진심', '안정 추구'],
   },
 
   warrior: {
@@ -34,7 +34,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '불의 앞에서 물러서지 않으려는 이상적 전사',
     shadow: '옳고 그름을 가리는 데 몰두하면, 협력할 수 있는 상대까지 적으로 만들 수 있어요',
     shortDesc: '이 원형은 옳다고 믿는 것을 위해 앞에 나서는 모습으로 그려져요. 쉽게 타협하지 않으려는 마음이 중심에 있고, 그 힘이 소모적인 다툼으로 번지지 않게 목표를 선명히 하는 것이 과제예요.',
-    traits: ['정의감', '강한 추진력', '직접적 표현', '높은 원칙'],
+    traits: ['정의감', '앞에 나서기', '직접적 표현', '원칙 중시'],
   },
 
   visionary: {
@@ -44,7 +44,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '원칙 위에서 더 나은 미래를 그리려는 사람',
     shadow: '실행 계획이 따라오지 않으면 비전이 선언에 머물 수 있어요',
     shortDesc: '이 원형은 지금보다 나은 모습을 그리고, 사람들과 그 그림을 나누려는 모습으로 그려져요. 원칙과 새로운 생각에 대한 열린 태도가 함께 있고, 그 그림을 실제 계획으로 옮기는 것이 과제예요.',
-    traits: ['장기적 관점', '영감을 주는 소통', '원칙 기반 리더십', '지적 호기심'],
+    traits: ['장기적 관점', '비전 나누기', '원칙 중시', '지적 호기심'],
   },
 
   artisan: {
@@ -54,7 +54,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '완성도를 향해 묵묵히 손을 놓지 않는 장인',
     shadow: '자기 기준을 고집할 때 다른 방식을 받아들이기 어려워지고, 협업이 멀어질 수 있어요',
     shortDesc: '이 원형은 자신만의 기준과 방식을 쉽게 굽히지 않는 모습으로 그려져요. 사람보다 결과물에 마음을 쏟는 쪽이라 완성도를 끝까지 챙기려 하지만, 다른 방식과 부딪히기도 해요.',
-    traits: ['완성도 추구', '독립적 판단', '기술적 엄밀성', '전통 존중'],
+    traits: ['완성도 추구', '독립적 판단', '꼼꼼함 지향', '전통 존중'],
   },
 
   sentinel: {
@@ -64,7 +64,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '감정에 흔들리지 않고 원칙을 지키려는 파수꾼',
     shadow: '원칙을 앞세울 때 상대에게 필요한 온기를 놓칠 수 있어요',
     shortDesc: '이 원형은 규칙과 절차를 일관되게 따르고, 감정보다 원칙을 앞세우는 모습으로 그려져요. 흔들리지 않으려는 태도가 중심에 있고, 상황의 맥락보다 규범을 먼저 볼 때 주변과 마찰이 생기기도 해요.',
-    traits: ['원칙 중심', '감정 절제', '체계적 접근', '일관된 기준'],
+    traits: ['원칙 중심', '감정 절제', '체계 선호', '일관된 기준'],
   },
 
   conqueror: {
@@ -74,7 +74,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '목표 앞에서 흔들리지 않고 계획대로 밀고 나가려는 사람',
     shadow: '결과를 서두르다 과정의 공정함을 놓치면, 쌓아온 신뢰가 흔들릴 수 있어요',
     shortDesc: '이 원형은 목표가 정해지면 감정보다 계산을 앞세워 움직이는 모습으로 그려져요. 경쟁에서 쉽게 물러서지 않으려 하지만, 함께하는 사람들의 마음과 가치를 놓칠 때 가장 큰 위험이 생길 수 있어요.',
-    traits: ['전략적 사고', '감정 통제', '높은 실행력', '주도권 추구'],
+    traits: ['전략 지향', '감정 절제', '실행 지향', '주도권 추구'],
   },
 
   opportunist: {
@@ -84,7 +84,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '흐름을 읽고 먼저 움직이려는 탐색자',
     shadow: '기회를 좇느라 기준이 자주 바뀌면, 주변이 예측하기 어려워할 수 있어요',
     shortDesc: '이 원형은 상황의 변화를 먼저 살피고 그 안의 가능성을 붙잡으려는 모습으로 그려져요. 새로운 것에 열려 있고 유연하지만, 기준이 자주 바뀌면 주변이 예측하기 어려워할 수 있어요.',
-    traits: ['상황 감지력', '빠른 적응', '개방적 탐색', '기민한 행동'],
+    traits: ['상황 살피기', '빠른 적응', '개방적 탐색', '기민한 움직임'],
   },
 
   strategist: {
@@ -94,7 +94,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '전체 판을 읽고 한발 앞서 설계하려는 기획자',
     shadow: '의도를 드러내지 않는 습관이 길어지면, 주변이 거리감을 느낄 수 있어요',
     shortDesc: '이 원형은 전체 구조를 먼저 보고, 적은 움직임으로 큰 결과를 노리는 모습으로 그려져요. 분석하고 계획하려는 마음이 중심에 있고, 의도를 드러내지 않는 습관은 관계를 딱딱하게 만들 수 있어요.',
-    traits: ['구조적 사고', '정보 장악력', '장기 계획', '실행 통제'],
+    traits: ['구조적 사고', '정보 모으기', '장기 계획', '통제 선호'],
   },
 
   charmer: {
@@ -104,7 +104,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '사람들 사이에서 활기를 나누려는 존재',
     shadow: '분위기를 맞추는 데 에너지를 쓰다 보면, 진짜 마음을 나눌 기회를 놓칠 수 있어요',
     shortDesc: '이 원형은 사람들 사이에서 분위기를 살리고 마음을 움직이려는 모습으로 그려져요. 사람에게서 활력을 얻는 쪽이고, 그 활력을 계산된 반응보다 진심을 나누는 데 쓰는 것이 과제예요.',
-    traits: ['강한 존재감', '감정 민감성', '사교적 활력', '설득력'],
+    traits: ['존재감', '감정 민감성', '사교적 활력', '설득 지향'],
   },
 
   companion: {
@@ -114,7 +114,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '곁에 머물며 따뜻함을 전하려는 사람',
     shadow: '상대의 감정에 깊이 들어갈수록 자기 필요를 뒤로 미루기 쉬워요',
     shortDesc: '이 원형은 관계 안에서 가장 자기다워지는 모습으로 그려져요. 상대를 받아들이고 곁에 머물려는 마음이 중심에 있어요.',
-    traits: ['진심 어린 공감', '헌신적 관계', '정서적 민감성', '높은 신뢰성'],
+    traits: ['공감 지향', '헌신적 관계', '정서적 민감성', '곁을 지키기'],
   },
 
   empath: {
@@ -124,7 +124,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '세상을 감각과 감정으로 깊이 받아들이는 내향적 공명체',
     shadow: '자극이 많은 날에는 쉽게 지칠 수 있어, 혼자 회복할 시간을 챙기는 게 좋아요',
     shortDesc: '이 원형은 다른 사람의 감정과 세상의 아름다움에 깊이 반응하는 모습으로 그려져요. 혼자만의 시간 속에서 마음을 정리하며 자신을 되찾는 쪽이에요.',
-    traits: ['깊은 감수성', '풍부한 상상력', '내향적 에너지', '예술적 감응'],
+    traits: ['깊은 감수성', '상상 지향', '내향적 에너지', '예술적 감응'],
   },
 
   passionate: {
@@ -134,7 +134,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '감정의 에너지로 순간을 살아 있게 느끼려는 존재',
     shadow: '감정이 앞설 때 나온 말이 관계에 오래 남을 수 있어요',
     shortDesc: '이 원형은 감정을 숨기기보다 있는 그대로 드러내는 모습으로 그려져요. 그 에너지가 주변에 활기를 더하기도 하지만, 감정이 앞서는 순간이 반복되면 관계에 금이 갈 수 있어요.',
-    traits: ['강렬한 감정 표현', '즉각적 반응', '높은 활력', '직접적 소통'],
+    traits: ['감정 표현', '즉각적 반응', '활기', '직접적 소통'],
   },
 
   fighter: {
@@ -144,7 +144,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '부딪힘 앞에서 물러서지 않고 곧장 나서려는 사람',
     shadow: '모든 것을 경쟁으로 보기 시작하면, 협력할 수 있는 기회를 놓칠 수 있어요',
     shortDesc: '이 원형은 갈등이나 경쟁 앞에서 물러서지 않고 앞으로 나서는 모습으로 그려져요. 걱정에 덜 흔들리고 자기 입장을 지키려는 마음이 중심에 있고, 배려가 빠진 밀어붙임은 주변을 지치게 할 수 있어요.',
-    traits: ['목표 지향성', '감정 절제', '실행 집중', '경쟁 의식'],
+    traits: ['갈등에 맞서기', '걱정에 덜 흔들림', '사람 앞에 나서기', '경쟁 의식'],
   },
 
   coordinator: {
@@ -154,7 +154,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '사람과 일을 연결해 전체를 굴러가게 하려는 설계자',
     shadow: '모두를 맞추려다 정작 자신의 방향을 놓칠 수 있어요',
     shortDesc: '이 원형은 사람 사이의 관계와 역할을 정리하고 잇는 모습으로 그려져요. 사람과 어울리는 에너지, 맞춰 주는 마음, 체계를 좋아하는 쪽이 함께 있어요.',
-    traits: ['사회적 조정력', '관계 구축', '체계적 사고', '협력 지향'],
+    traits: ['관계 조율', '관계 구축', '체계 선호', '협력 지향'],
   },
 
   sage: {
@@ -164,7 +164,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '원칙과 지식, 탐구를 하나로 엮으려는 사람',
     shadow: '이미 아는 것에 확신이 커질수록 새로운 관점을 늦게 받아들일 수 있어요',
     shortDesc: '이 원형은 진리와 원칙을 탐구하고, 그것을 삶으로 옮기려는 모습으로 그려져요. 배우려는 마음과 성실함, 열린 태도가 함께 있고, 배운 것을 나누려는 마음으로 이어지기도 해요.',
-    traits: ['지적 탐구', '원칙적 삶', '깊은 통찰', '학문적 성실성'],
+    traits: ['지적 탐구', '원칙적 삶', '깊이 생각하기', '배움 지향'],
   },
 
   analyst: {
@@ -174,7 +174,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '복잡한 구조를 나눠 보며 본질을 찾으려는 분석가',
     shadow: '비판이 습관이 되면, 대안을 만드는 일보다 허점을 찾는 일에 머물 수 있어요',
     shortDesc: '이 원형은 겉으로 드러난 것 아래의 모순과 허점을 살피는 모습으로 그려져요. 감정적 판단보다 논리를 믿고, 어떤 주장도 확인 없이 받아들이지 않으려 해요.',
-    traits: ['비판적 분석', '지적 독립성', '감정 절제', '구조 해체'],
+    traits: ['비판적 분석', '지적 독립성', '감정 절제', '구조 살피기'],
   },
 
   explorer: {
@@ -184,7 +184,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '미지의 영역으로 먼저 뛰어드는 모험가',
     shadow: '새로운 것을 계속 좇다 보면, 한 가지를 깊게 쌓을 시간이 부족해질 수 있어요',
     shortDesc: '이 원형은 모르는 것 앞에서 설레는 모습으로 그려져요. 새로운 경험과 지식을 향해 먼저 움직이지만, 한 곳에 오래 머물기 어려운 쪽이라 깊이를 쌓는 데 걸림돌이 되기도 해요.',
-    traits: ['모험적 탐색', '두려움 없는 도전', '지적 개방성', '자유 지향'],
+    traits: ['모험적 탐색', '새것에 끌림', '지적 개방성', '자유 지향'],
   },
 
   dreamer: {
@@ -194,7 +194,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '현실 너머의 가능성을 그려 보는 상상가',
     shadow: '생각 속 계획이 커질수록 실제로 옮기는 시점이 늦어질 수 있어요',
     shortDesc: '이 원형은 현실과 다른 세계를 머릿속에 품고 사는 모습으로 그려져요. 상상하고 새롭게 생각하는 데 마음이 가고, 그것을 실제로 옮길 구조와 추진력을 함께 키우는 것이 과제예요.',
-    traits: ['풍부한 상상력', '창의적 사고', '내향적 집중', '독창적 관점'],
+    traits: ['상상 지향', '새로운 생각', '내향적 집중', '다른 관점 찾기'],
   },
 
   cynic: {
@@ -204,7 +204,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '쉽게 속지 않으려는 냉철한 현실주의자',
     shadow: '의심이 기본값이 되면, 믿을 만한 사람과도 거리를 두게 될 수 있어요',
     shortDesc: '이 원형은 겉으로 드러난 말보다 숨은 의도를 먼저 살피는 모습으로 그려져요. 쉽게 믿지 않으려는 태도가 중심에 있지만, 믿을 만한 사람에게까지 문을 닫으면 혼자 버티는 시간이 길어질 수 있어요.',
-    traits: ['날카로운 회의주의', '쉽게 속지 않는 시선', '비판적 세계관', '독립적 거리 두기'],
+    traits: ['회의적 시선', '쉽게 믿지 않음', '비판적 세계관', '독립적 거리 두기'],
   },
 
   pragmatist: {
@@ -224,7 +224,7 @@ export const ARCHETYPE_DETAILS: Record<string, ArchetypeDetail> = {
     light: '현실을 따져 보고 손익을 계산하는 사람',
     shadow: '손익만을 기준으로 삼으면, 관계가 거래처럼 느껴질 수 있어요',
     shortDesc: '이 원형은 세상을 있는 그대로 보려는 모습으로 그려져요. 낭만이나 이상보다 실질적인 이익과 안정을 앞세우고, 자원을 관리하고 위험을 줄이는 쪽에 마음이 가요.',
-    traits: ['현실적 판단', '손익 감각', '체계적 실행', '리스크 관리'],
+    traits: ['현실적 판단', '손익 따지기', '체계 선호', '위험 줄이기'],
   },
 
   hedonist: {

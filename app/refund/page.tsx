@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { OPERATOR, PRIVACY_CONTACT } from '@/lib/consent'
 import { PRICES, formatWon } from '@/lib/career/pricing'
+import { GOLD, TEXT, MUTED } from '@/lib/theme'
 
 export const metadata: Metadata = {
   title: '환불 정책',
@@ -9,9 +10,6 @@ export const metadata: Metadata = {
 }
 
 const REFUND_VERSION = '2026-10-15'
-const GOLD = '#c8a030'
-const TEXT = '#efe6d2'
-const MUTED = 'rgba(239,230,210,0.68)'
 const LINE = 'rgba(200,160,48,0.22)'
 
 function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {

@@ -66,7 +66,7 @@ export default function WaitlistForm({ source, archetypeId, lang = 'ko' }: { sou
     return (
       <div role="status" style={{ textAlign: 'center', padding: '14px', borderRadius: 12, background: 'rgba(52,211,153,0.08)', border: '1px solid rgba(52,211,153,0.25)' }}>
         <p style={{ fontSize: 14, fontWeight: 700, color: '#34d399' }}>{t.doneTitle}</p>
-        <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginTop: 4 }}>{t.doneBody(email)}</p>
+        <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', marginTop: 4 }}>{t.doneBody(email)}</p>
       </div>
     )
   }

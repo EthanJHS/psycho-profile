@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 
 const ROOT = process.cwd()
-const COPY = ['lib', 'app/api/career', 'app/career/report', 'components/career', 'components/hexaco', 'supabase/migrations', 'scripts/qa']
+const COPY = ['lib', 'app/api/career', 'app/career', 'components/career', 'components/hexaco', 'supabase/migrations', 'scripts/qa']
 const RC = 'lib/career/report-content.ts'
 
 // 찾을 문자열에는 줄바꿈을 넣지 않는다 (파일이 CRLF·LF 어느 쪽이어도 맞도록)
@@ -31,6 +31,12 @@ const MUTANTS = [
   { name: '같은 답 몰림 기준 0.85 → 0.8', file: 'lib/personalize-result.ts', edits: [['SKEW_SHARE = 0.85', 'SKEW_SHARE = 0.8']], expect: '같은 답 몰림' },
   { name: '동률 판정을 근접 수준(0.05)으로 느슨하게', file: 'lib/personalize-result.ts', edits: [['result.primaryDistance < 1e-9', 'result.primaryDistance < 0.05']], expect: '동률' },
   { name: '여섯 요인 모두 중간이어도 몰림 안내 표시', file: 'components/hexaco/ReportBody.tsx', edits: [['personalized.answerSkew && !personalized.lowSignal', 'personalized.answerSkew']], expect: '몰림 안내' },
+  { name: '견본 직무 후보를 1개 대신 3개', file: 'lib/career/sample-excerpt.ts', edits: [['picks.block.items.slice(0, 1)', 'picks.block.items.slice(0, 3)']], expect: '견본 6개' },
+  { name: '견본에만 있는 문구 덧붙임', file: 'lib/career/sample-excerpt.ts', edits: [['if (next) items.push(next)', "if (next) items.push({ ...next, block: { ...next.block, title: '견본 전용 안내' } as Block })"]], expect: '실제 리포트의 일부' },
+  { name: '상품 카드 가격 하드코딩', file: 'components/career/CareerPreview.tsx', edits: [['formatWon(PRICES[p])', "'9,900원'"]], expect: 'PRICES에서만' },
+  { name: '/career가 고등학생 등 아무 시기나 받음', file: 'app/career/page.tsx', edits: [['(SELLABLE_STAGES as string[]).includes(sp.stage)', 'sp.stage.length > 0']], expect: '/career 미리 선택' },
+  { name: '공용 FAINT 0.6 → 0.45', file: 'lib/theme.ts', edits: [["FAINT = 'rgba(239,230,210,0.6)'", "FAINT = 'rgba(239,230,210,0.45)'"]], expect: '공용 글자색 토큰' },
+  { name: '원형 특성에 능력 장담 (실행력)', file: 'lib/archetypes-hexaco.ts', edits: [["traits: ['책임감',", "traits: ['높은 실행력',"]], expect: '핵심 특성' },
   { name: '열람할 때마다 다시 조립 (저장본 무시)', file: 'app/api/career/[id]/route.ts', edits: [['if (!data.report && data.scores)', 'if (data.scores)']], expect: '발급 리포트 고정' },
 ]
 

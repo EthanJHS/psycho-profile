@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import type { Lang } from '@/lib/i18n'
+import { GOLD } from '@/lib/theme'
 
-const GOLD = '#c8a030'
 
 const KO = {
   labels: ['별로예요', '아쉬워요', '보통이에요', '좋아요', '아주 좋아요'],
@@ -89,7 +89,7 @@ export default function ResultFeedback({ testId, lang = 'ko' }: { testId: string
               background: on ? 'rgba(200,160,48,0.16)' : 'rgba(255,255,255,0.02)',
             }}>
               <span style={{ fontSize: 17, fontWeight: 700, color: on ? '#e2c064' : 'rgba(239,230,210,0.8)', fontVariantNumeric: 'tabular-nums' }}>{v}</span>
-              <span style={{ fontSize: 11, color: 'rgba(239,230,210,0.55)', textAlign: 'center', lineHeight: 1.3 }}>{label}</span>
+              <span style={{ fontSize: 11, color: 'rgba(239,230,210,0.6)', textAlign: 'center', lineHeight: 1.3 }}>{label}</span>
             </button>
           )
         })}
@@ -98,7 +98,7 @@ export default function ResultFeedback({ testId, lang = 'ko' }: { testId: string
       {stage === 'opinion' && (
         <div style={{ marginTop: 14 }}>
           <label htmlFor="feedback-opinion" style={{ display: 'block', fontSize: 13, color: 'rgba(239,230,210,0.7)', marginBottom: 6 }}>
-            {rating >= 4 ? t.liked : t.missed} <span style={{ color: 'rgba(239,230,210,0.45)' }}>{t.optional}</span>
+            {rating >= 4 ? t.liked : t.missed} <span style={{ color: 'rgba(239,230,210,0.6)' }}>{t.optional}</span>
           </label>
           <textarea id="feedback-opinion" value={opinion} onChange={e => setOpinion(e.target.value)} maxLength={500} rows={3}
             placeholder={t.placeholder}

@@ -4,6 +4,8 @@ import { useEffect, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { scoreHexaco, HexacoResult, HexacoFactor } from '@/lib/scoring-hexaco'
 import { personalizeResult, PersonalizedResult, isCloseCall, isExactTie } from '@/lib/personalize-result'
+import CareerPreview from '@/components/career/CareerPreview'
+import type { CareerPreviewData } from '@/lib/career/sample-excerpt'
 import { CONTENT, PATHS, STORAGE, type Lang } from '@/lib/i18n'
 import { COMPARE_PENDING_KEY, decodeCompareCode, encodeCompareCode } from '@/lib/compare'
 import Link from 'next/link'
@@ -17,7 +19,7 @@ function GoldDivider({ style }: { style?: React.CSSProperties }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, ...style }}>
       <div style={{ height: 1, flex: 1, background: 'linear-gradient(to right, transparent, rgba(200,168,75,0.35))' }} />
-      <span style={{ fontSize: 12, color: 'rgba(200,168,75,0.5)' }}>✦</span>
+      <span style={{ fontSize: 12, color: 'rgba(200,168,75,0.85)' }}>✦</span>
       <div style={{ height: 1, flex: 1, background: 'linear-gradient(to left, transparent, rgba(200,168,75,0.35))' }} />
     </div>
   )
@@ -25,9 +27,9 @@ function GoldDivider({ style }: { style?: React.CSSProperties }) {
 
 function Tome({ label, children, accent = 'violet' }: { label: string; children: React.ReactNode; accent?: 'violet' | 'gold' | 'red' }) {
   const colors = {
-    violet: { border: 'rgba(139,92,246,0.25)', label: 'rgba(167,139,250,0.7)', bg: 'rgba(139,92,246,0.04)' },
-    gold:   { border: 'rgba(200,168,75,0.2)',  label: 'rgba(200,168,75,0.65)',  bg: 'rgba(200,168,75,0.03)' },
-    red:    { border: 'rgba(239,68,68,0.2)',   label: 'rgba(239,68,68,0.6)',    bg: 'rgba(239,68,68,0.04)' },
+    violet: { border: 'rgba(139,92,246,0.25)', label: 'rgba(167,139,250,0.92)', bg: 'rgba(139,92,246,0.04)' },
+    gold:   { border: 'rgba(200,168,75,0.2)',  label: 'rgba(226,192,100,0.9)',  bg: 'rgba(200,168,75,0.03)' },
+    red:    { border: 'rgba(239,68,68,0.2)',   label: 'rgba(248,113,113,0.95)',    bg: 'rgba(239,68,68,0.04)' },
   }[accent]
   return (
     <div style={{ borderRadius: 16, overflow: 'hidden', border: `1px solid ${colors.border}`, background: colors.bg, marginBottom: 12 }}>
@@ -57,7 +59,7 @@ const KO = {
   // 다시 하면 바뀔 수 있는 원형 이름을 유료 상품명에 걸지 않음 (심리측정 검토 2026-10-15)
   // 성격 점수만으로 진로를 정하는 것처럼 쓰지 않음 — 직무 후보는 추가로 묻는 흥미·가치가 중심 (GPT 검토 2026-10-27)
   stickyLine: (_name: string) => '⬡ 추가 질문으로 정리하는 진로·실행 계획 · 9,900원부터',
-  stickyCta: '진로 리포트 받기',
+  stickyCta: '진로 리포트 견본 보기',
   // 구매 화면 주소 — 있으면 버튼이 그리로 이동, 없으면(영어판) 출시 알림 신청
   buyHref: '/career' as string | null,
   backToHero: '← 원형 이미지로 돌아가기',
@@ -197,19 +199,19 @@ async function copyText(text: string, label: string): Promise<boolean> {
 }
 
 // 결과 리포트 — 한국어(/hexaco-result/report)·영어(/en/result/report) 공용
-export default function ReportBody({ lang }: { lang: Lang }) {
+export default function ReportBody({ lang, career }: { lang: Lang; career?: CareerPreviewData }) {
   return (
     <Suspense fallback={
       <main style={{ minHeight: '100svh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ width: 40, height: 40, borderRadius: '50%', border: '2px solid rgba(200,168,75,0.2)', borderTopColor: 'rgba(200,168,75,0.7)', animation: 'spin 0.8s linear infinite' }} />
       </main>
     }>
-      <HexacoReportInner lang={lang} />
+      <HexacoReportInner lang={lang} career={career} />
     </Suspense>
   )
 }
 
-function HexacoReportInner({ lang }: { lang: Lang }) {
+function HexacoReportInner({ lang, career }: { lang: Lang; career?: CareerPreviewData }) {
   const t = T[lang]
   const { archetypes: ARCHETYPE_DETAILS, personalize: texts } = CONTENT[lang]
   const paths = PATHS[lang]
@@ -344,7 +346,7 @@ function HexacoReportInner({ lang }: { lang: Lang }) {
     return initScrollDepthTracking('hexaco-report')
   }, [previewId])
 
-  function onUnlockClick(source: 'sticky' | 'chapter') {
+  function onUnlockClick(source: 'sticky' | 'chapter' | 'sample') {
     if (!previewId && result) trackHexaco('hexaco_unlock_click', { source, archetype_primary: result.primary.id }).catch(() => {})
   }
 
@@ -352,7 +354,7 @@ function HexacoReportInner({ lang }: { lang: Lang }) {
     return (
       <main style={{ minHeight: '100svh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
         <div style={{ width: 40, height: 40, borderRadius: '50%', border: '2px solid rgba(200,168,75,0.2)', borderTopColor: 'rgba(200,168,75,0.7)', animation: 'spin 0.8s linear infinite' }} />
-        <p style={{ fontSize: 13.5, color: 'rgba(200,168,75,0.4)', letterSpacing: '0.1em' }}>READING THE TOME...</p>
+        <p style={{ fontSize: 13.5, color: 'rgba(200,168,75,0.85)', letterSpacing: '0.1em' }}>READING THE TOME...</p>
       </main>
     )
   }
@@ -381,14 +383,15 @@ function HexacoReportInner({ lang }: { lang: Lang }) {
         transform: chaptersVisible ? 'translateY(110%)' : 'none',
         transition: 'transform 0.25s ease',
       }} aria-hidden={chaptersVisible}>
-        <p style={{ fontSize: 12.5, color: 'rgba(200,168,75,0.55)', letterSpacing: '0.05em' }}>
+        <p style={{ fontSize: 12.5, color: 'rgba(200,168,75,0.85)', letterSpacing: '0.05em' }}>
           {t.stickyLine(primaryName)}
         </p>
         <button
           tabIndex={chaptersVisible ? -1 : 0}
           onClick={() => {
             onUnlockClick('sticky')
-            if (t.buyHref) { router.push(t.buyHref); return }
+            if (t.buyHref && !career) { router.push(t.buyHref); return }
+            if (career) { document.getElementById('sealed-chapters')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return }
             setUnlocking(true)
             document.getElementById('sealed-chapters')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
           }}
@@ -417,7 +420,7 @@ function HexacoReportInner({ lang }: { lang: Lang }) {
       <div style={{ width: '100%', maxWidth: 480, padding: '28px 20px 0' }}>
         <button
           onClick={() => router.push(paths.result + (previewSuffix || (restoreCode ? `?r=${restoreCode}` : '')))}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(200,168,75,0.6)', fontSize: 13.5, padding: '0 0 16px', display: 'flex', alignItems: 'center', gap: 6 }}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(200,168,75,0.85)', fontSize: 13.5, padding: '0 0 16px', display: 'flex', alignItems: 'center', gap: 6 }}
         >
           {t.backToHero}
         </button>
@@ -443,13 +446,13 @@ function HexacoReportInner({ lang }: { lang: Lang }) {
             <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(8,6,14,0.2) 0%, transparent 40%, rgba(8,6,14,0.92) 100%)' }} />
           </div>
           <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0 18px 18px' }}>
-            <p style={{ fontSize: 11, fontWeight: 700, color: 'rgba(200,168,75,0.7)', letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: 4 }}>ARCHETYPE REPORT</p>
+            <p style={{ fontSize: 11, fontWeight: 700, color: 'rgba(200,168,75,0.85)', letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: 4 }}>ARCHETYPE REPORT</p>
             {personalized?.subLabel && (
-              <p style={{ fontSize: 12.5, color: 'rgba(200,168,75,0.6)', marginBottom: 2, fontStyle: 'italic' }}>{personalized.subLabel}</p>
+              <p style={{ fontSize: 12.5, color: 'rgba(200,168,75,0.85)', marginBottom: 2, fontStyle: 'italic' }}>{personalized.subLabel}</p>
             )}
             <p style={{ fontSize: 28, fontWeight: 900, color: '#fff', letterSpacing: '-0.04em', lineHeight: 1.1, marginBottom: 3 }}>{primaryName}</p>
             {lang === 'ko' && primaryDetail?.nameEn && (
-              <p style={{ fontSize: 12, fontWeight: 700, color: 'rgba(200,168,75,0.5)', letterSpacing: '0.18em' }}>{primaryDetail.nameEn}</p>
+              <p style={{ fontSize: 12, fontWeight: 700, color: 'rgba(200,168,75,0.85)', letterSpacing: '0.18em' }}>{primaryDetail.nameEn}</p>
             )}
           </div>
         </div>
@@ -465,20 +468,20 @@ function HexacoReportInner({ lang }: { lang: Lang }) {
           <Tome label={t.whyTitle} accent="gold">
             {/* 48문항 대부분 같은 답 — 응답 습관 영향 안내 (모두 중간이면 아래 lowSignal 안내가 대신함) */}
             {personalized.answerSkew && !personalized.lowSignal && (
-              <p style={{ fontSize: 13, color: 'rgba(200,168,75,0.8)', lineHeight: 1.7, marginBottom: 14, padding: '10px 14px', borderRadius: 10, border: '1px solid rgba(200,168,75,0.25)' }}>{t.skewNote}</p>
+              <p style={{ fontSize: 13, color: 'rgba(200,168,75,0.85)', lineHeight: 1.7, marginBottom: 14, padding: '10px 14px', borderRadius: 10, border: '1px solid rgba(200,168,75,0.25)' }}>{t.skewNote}</p>
             )}
             {personalized?.lowSignal && (
-              <p style={{ fontSize: 13, color: 'rgba(200,168,75,0.75)', lineHeight: 1.7, marginBottom: 14, padding: '10px 14px', borderRadius: 10, border: '1px solid rgba(200,168,75,0.25)' }}>{t.lowSignalNote}</p>
+              <p style={{ fontSize: 13, color: 'rgba(200,168,75,0.85)', lineHeight: 1.7, marginBottom: 14, padding: '10px 14px', borderRadius: 10, border: '1px solid rgba(200,168,75,0.25)' }}>{t.lowSignalNote}</p>
             )}
             <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.65)', lineHeight: 1.85, marginBottom: 14 }}>
               {personalized.whyText}
             </p>
             {personalized.distinguishingTraits.length > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <p style={{ fontSize: 12, fontWeight: 700, color: 'rgba(200,168,75,0.55)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: 2 }}>{t.distinguishing}</p>
+                <p style={{ fontSize: 12, fontWeight: 700, color: 'rgba(200,168,75,0.85)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: 2 }}>{t.distinguishing}</p>
                 {personalized.distinguishingTraits.map((trait, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                    <span style={{ fontSize: 12, color: 'rgba(200,168,75,0.5)', marginTop: 2, flexShrink: 0 }}>⬡</span>
+                    <span style={{ fontSize: 12, color: 'rgba(200,168,75,0.85)', marginTop: 2, flexShrink: 0 }}>⬡</span>
                     <p style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.6)', lineHeight: 1.65 }}>{trait}</p>
                   </div>
                 ))}
@@ -489,30 +492,30 @@ function HexacoReportInner({ lang }: { lang: Lang }) {
 
         {/* 원형 소개 — 같은 원형이면 누구에게나 같은 공통 문구 (개인 결과와 구분) */}
         <Tome label={t.interpTitle} accent="violet">
-          <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.55)', lineHeight: 1.6, marginBottom: 12 }}>{t.archetypeCommonNote}</p>
+          <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.6)', lineHeight: 1.6, marginBottom: 12 }}>{t.archetypeCommonNote}</p>
           {!personalized?.lowSignal && primaryDetail?.daily && (
             <div style={{ background: 'rgba(200,168,75,0.06)', border: '1px solid rgba(200,168,75,0.18)', borderRadius: 10, padding: '10px 14px', marginBottom: 14 }}>
-              <p style={{ fontSize: 11, fontWeight: 700, color: 'rgba(200,168,75,0.55)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: 5 }}>{t.dailyLabel(primaryName)}</p>
+              <p style={{ fontSize: 11, fontWeight: 700, color: 'rgba(200,168,75,0.85)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: 5 }}>{t.dailyLabel(primaryName)}</p>
               <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.75)', lineHeight: 1.6, fontStyle: 'italic' }}>{primaryDetail.daily}</p>
             </div>
           )}
           <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.6)', lineHeight: 1.85, marginBottom: 14 }}>
             {personalized?.lowSignal
-              ? <><span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'rgba(200,168,75,0.6)', marginBottom: 4 }}>{t.archetypeIntro(primaryName)}</span>{primaryDetail?.tagline ?? primary.note}</>
+              ? <><span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'rgba(200,168,75,0.85)', marginBottom: 4 }}>{t.archetypeIntro(primaryName)}</span>{primaryDetail?.tagline ?? primary.note}</>
               : (primaryDetail?.shortDesc ?? primary.note)}
           </p>
           {primaryDetail?.light && (
             <div style={{ background: 'rgba(139,92,246,0.06)', border: '1px solid rgba(139,92,246,0.18)', borderRadius: 10, padding: '10px 14px', marginBottom: 8 }}>
-              <p style={{ fontSize: 12, fontWeight: 700, color: 'rgba(167,139,250,0.7)', letterSpacing: '0.1em', marginBottom: 5 }}>{personalized?.lowSignal ? t.lightGeneral : t.light}</p>
+              <p style={{ fontSize: 12, fontWeight: 700, color: 'rgba(167,139,250,0.9)', letterSpacing: '0.1em', marginBottom: 5 }}>{personalized?.lowSignal ? t.lightGeneral : t.light}</p>
               <p style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.6)', lineHeight: 1.65 }}>{primaryDetail.light}</p>
             </div>
           )}
           {primaryDetail?.shadow && (
             <div style={{ background: 'rgba(239,68,68,0.04)', border: '1px solid rgba(239,68,68,0.15)', borderRadius: 10, padding: '10px 14px' }}>
-              <p style={{ fontSize: 12, fontWeight: 700, color: 'rgba(239,68,68,0.6)', letterSpacing: '0.1em', marginBottom: 5 }}>{personalized?.lowSignal ? t.shadowGeneral : t.shadow}</p>
+              <p style={{ fontSize: 12, fontWeight: 700, color: 'rgba(248,113,113,0.95)', letterSpacing: '0.1em', marginBottom: 5 }}>{personalized?.lowSignal ? t.shadowGeneral : t.shadow}</p>
               <p style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.74)', lineHeight: 1.65 }}>{primaryDetail.shadow}</p>
               {personalized?.shadowNote && (
-                <p style={{ fontSize: 12.5, color: 'rgba(200,168,75,0.55)', lineHeight: 1.6, marginTop: 8, fontStyle: 'italic', borderTop: '1px solid rgba(239,68,68,0.12)', paddingTop: 8 }}>{t.shadowNoteLabel}{personalized.shadowNote}</p>
+                <p style={{ fontSize: 12.5, color: 'rgba(200,168,75,0.85)', lineHeight: 1.6, marginTop: 8, fontStyle: 'italic', borderTop: '1px solid rgba(239,68,68,0.12)', paddingTop: 8 }}>{t.shadowNoteLabel}{personalized.shadowNote}</p>
               )}
             </div>
           )}
@@ -523,7 +526,7 @@ function HexacoReportInner({ lang }: { lang: Lang }) {
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 10 }}>
             <p style={{ fontSize: 18, fontWeight: 800, color: '#fff', letterSpacing: '-0.02em' }}>{secondaryName}</p>
             {lang === 'ko' && secondaryDetail?.nameEn && (
-              <p style={{ fontSize: 12, fontWeight: 600, color: 'rgba(200,168,75,0.55)', letterSpacing: '0.12em' }}>{secondaryDetail.nameEn}</p>
+              <p style={{ fontSize: 12, fontWeight: 600, color: 'rgba(200,168,75,0.85)', letterSpacing: '0.12em' }}>{secondaryDetail.nameEn}</p>
             )}
           </div>
           <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.74)', lineHeight: 1.75 }}>
@@ -558,7 +561,7 @@ function HexacoReportInner({ lang }: { lang: Lang }) {
                 <div key={f}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
                     <span style={{ fontSize: 14, color: 'rgba(255,255,255,0.86)', fontWeight: 600 }}>{texts.factorLabel[f]}</span>
-                    <span style={{ fontSize: 13.5, color: 'rgba(226,192,100,0.9)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{raw.toFixed(1)}<span style={{ color: 'rgba(255,255,255,0.5)', fontWeight: 400 }}> / 5</span></span>
+                    <span style={{ fontSize: 13.5, color: 'rgba(226,192,100,0.9)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{raw.toFixed(1)}<span style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 400 }}> / 5</span></span>
                   </div>
                   <div style={{ height: 4, borderRadius: 99, background: 'rgba(255,255,255,0.08)' }}>
                     <div style={{ height: '100%', borderRadius: 99, width: `${pct}%`, background: barColor, transition: 'width 0.7s ease' }} />
@@ -591,7 +594,18 @@ function HexacoReportInner({ lang }: { lang: Lang }) {
           </Tome>
         )}
 
-        {/* 봉인된 챕터 — 티저 */}
+        {/* 진로 리포트 견본 (한국어) — 가짜 흐림 대신 가상 인물의 실제 리포트 일부 + 상품·가격 (2026-11-24) */}
+        {career ? (
+          <div id="sealed-chapters" style={{ scrollMarginTop: 16, borderRadius: 16, border: '1px solid rgba(200,168,75,0.25)', background: 'rgba(8,6,14,0.97)', padding: '22px 16px 20px', marginBottom: 16 }}>
+            <CareerPreview data={career} mode="result" id="result-career" onEvent={e => {
+              if (previewId) return
+              if (e.type === 'concern') trackHexaco('hexaco_concern_select', { concern: e.concern }).catch(() => {})
+              else if (e.type === 'sample') trackHexaco('hexaco_sample_view', { stage: e.stage, plan: e.plan }).catch(() => {})
+              else onUnlockClick('sample')
+            }} />
+          </div>
+        ) : (
+        /* 봉인된 챕터 — 티저 (영어판: 원형 심화 리포트 출시 알림) */
         <div id="sealed-chapters" style={{ scrollMarginTop: 16,
           borderRadius: 16, overflow: 'hidden',
           border: '1px solid rgba(200,168,75,0.25)',
@@ -605,7 +619,7 @@ function HexacoReportInner({ lang }: { lang: Lang }) {
             background: 'linear-gradient(to bottom, rgba(200,168,75,0.07), transparent)',
             textAlign: 'center',
           }}>
-            <p style={{ fontSize: 12, fontWeight: 700, color: 'rgba(200,168,75,0.65)', letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: 4 }}>⬡ &nbsp; {t.sealedEyebrow}</p>
+            <p style={{ fontSize: 12, fontWeight: 700, color: 'rgba(200,168,75,0.85)', letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: 4 }}>⬡ &nbsp; {t.sealedEyebrow}</p>
             <p style={{ fontSize: 15, fontWeight: 700, color: 'rgba(255,255,255,0.85)' }}>{t.sealedTitle(primaryName)}</p>
             <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.66)', marginTop: 4, lineHeight: 1.6 }}>
               {t.sealedDesc}
@@ -617,9 +631,9 @@ function HexacoReportInner({ lang }: { lang: Lang }) {
               <div key={i} style={{ position: 'relative', marginBottom: 10, borderRadius: 12, overflow: 'hidden', border: '1px solid rgba(200,168,75,0.12)', background: 'rgba(255,255,255,0.02)' }}>
                 {/* 챕터 헤더 — 공개 */}
                 <div style={{ padding: '10px 14px 0', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 15, color: 'rgba(200,168,75,0.6)', flexShrink: 0 }}>{item.rune}</span>
+                  <span style={{ fontSize: 15, color: 'rgba(200,168,75,0.85)', flexShrink: 0 }}>{item.rune}</span>
                   <p style={{ fontSize: 13.5, fontWeight: 700, color: 'rgba(255,255,255,0.7)' }}>{item.title}</p>
-                  <span style={{ marginLeft: 'auto', fontSize: 12, color: 'rgba(200,168,75,0.4)' }}>⬡</span>
+                  <span style={{ marginLeft: 'auto', fontSize: 12, color: 'rgba(200,168,75,0.85)' }}>⬡</span>
                 </div>
                 {/* 티저 첫 줄 — 살짝 보임 */}
                 <div style={{ padding: '6px 14px', position: 'relative' }}>
@@ -663,6 +677,7 @@ function HexacoReportInner({ lang }: { lang: Lang }) {
             )}
           </div>
         </div>
+        )}
 
         {/* 공유 + 결과 링크 + 다시하기 */}
         {!previewId && (
@@ -673,7 +688,7 @@ function HexacoReportInner({ lang }: { lang: Lang }) {
             >
               {t.compare}
             </button>
-            <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.55)', lineHeight: 1.6, margin: '8px 2px 14px', textAlign: 'center' }}>{t.compareNote}</p>
+            <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.6)', lineHeight: 1.6, margin: '8px 2px 14px', textAlign: 'center' }}>{t.compareNote}</p>
           </>
         )}
         <button
@@ -685,14 +700,14 @@ function HexacoReportInner({ lang }: { lang: Lang }) {
         <div style={{ display: 'flex', gap: 10, marginBottom: 10 }}>
           <button
             onClick={() => shareArchetype(primary.id, primaryName, primaryDetail?.tagline)}
-            style={{ flex: 1, padding: '13px', borderRadius: 12, cursor: 'pointer', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(200,168,75,0.2)', color: 'rgba(200,168,75,0.8)', fontSize: 15, fontWeight: 600 }}
+            style={{ flex: 1, padding: '13px', borderRadius: 12, cursor: 'pointer', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(200,168,75,0.2)', color: 'rgba(200,168,75,0.85)', fontSize: 15, fontWeight: 600 }}
           >
             {t.share}
           </button>
           {!previewId && (
             <button
               onClick={copyMyResultLink}
-              style={{ flex: 1, padding: '13px', borderRadius: 12, cursor: 'pointer', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(200,168,75,0.2)', color: 'rgba(200,168,75,0.8)', fontSize: 15, fontWeight: 600 }}
+              style={{ flex: 1, padding: '13px', borderRadius: 12, cursor: 'pointer', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(200,168,75,0.2)', color: 'rgba(200,168,75,0.85)', fontSize: 15, fontWeight: 600 }}
             >
               {t.copyLink}
             </button>
@@ -722,7 +737,7 @@ function HexacoReportInner({ lang }: { lang: Lang }) {
             {t.retake}
           </button>
         </div>
-        <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.55)', lineHeight: 1.6, textAlign: 'center', marginTop: 10 }}>{t.retakeNote}</p>
+        <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.6)', lineHeight: 1.6, textAlign: 'center', marginTop: 10 }}>{t.retakeNote}</p>
 
       </div>
     </main>

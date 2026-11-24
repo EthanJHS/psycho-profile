@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PRIVACY_CONTACT } from '@/lib/consent'
+import { GOLD, TEXT, MUTED } from '@/lib/theme'
 
 // 영어판 이용약관 (법률 검토 전 초안)
 export const metadata: Metadata = {
@@ -9,9 +10,6 @@ export const metadata: Metadata = {
 }
 
 const TERMS_VERSION = '2026-09-30'
-const GOLD = '#c8a030'
-const TEXT = '#efe6d2'
-const MUTED = 'rgba(239,230,210,0.68)'
 const LINE = 'rgba(200,160,48,0.22)'
 
 function Article({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {

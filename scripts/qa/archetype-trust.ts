@@ -47,6 +47,14 @@ test('원형 공통 문구: 능력·탁월함을 장담하는 말이 없음 (능
   for (const [id, d] of Object.entries(ARCHETYPE_DETAILS_EN)) for (const k of COMMON) assert.doesNotMatch(d[k], EN, `${id}.${k} (en)`)
 })
 
+// 2026-11-24: 핵심 특성(traits)도 "~지향·~추구" 같은 성향 표현으로 — 능력·신뢰도 장담 금지
+test('원형 핵심 특성(traits): 능력·신뢰도 장담 없음 (능숙·탁월·유능·거인·소유자·꿰뚫·실행력·설득력·통찰·신뢰성·장악력 / exceptional·expert·master·giant·skilled)', () => {
+  const KO = /능숙|탁월|유능|거인|소유자|꿰뚫|실행력|설득력|통찰|신뢰성|장악력/
+  const EN = /exceptional|expert|master|giant|skilled/i
+  for (const [id, d] of Object.entries(ARCHETYPE_DETAILS)) for (const x of d.traits) assert.doesNotMatch(x, KO, `${id}: ${x}`)
+  for (const [id, d] of Object.entries(ARCHETYPE_DETAILS_EN)) for (const x of d.traits) assert.doesNotMatch(x, EN, `${id} (en): ${x}`)
+})
+
 // ── 동률 ─────────────────────────────────────────────────────────────────────
 test('동률 판정: 전부 3·전부 4는 1·2위 동률, 거리 차가 조금이라도 있으면 동률 아님 (근접과 구분)', () => {
   for (const v of [3, 4]) assert.equal(isExactTie(scoreHexaco(all(v))), true, `전부 ${v}`)

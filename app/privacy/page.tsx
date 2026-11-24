@@ -1,14 +1,12 @@
 import type { Metadata } from 'next'
 import { PRIVACY_VERSION, PRIVACY_CONTACT, OPERATOR } from '@/lib/consent'
+import { GOLD, TEXT, MUTED } from '@/lib/theme'
 
 export const metadata: Metadata = {
   title: '개인정보 처리방침',
   description: 'CORE TRAIT가 어떤 정보를 왜 수집하고 얼마나 보관하는지 안내합니다.',
 }
 
-const GOLD = '#c8a030'
-const TEXT = '#efe6d2'
-const MUTED = 'rgba(239,230,210,0.68)'
 const LINE = 'rgba(200,160,48,0.22)'
 
 function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {

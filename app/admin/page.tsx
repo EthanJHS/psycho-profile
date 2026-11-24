@@ -30,6 +30,7 @@ interface Stats {
   result_funnel: {
     completed: number; result_view: number; report_click: number; report_view: number
     unlock_click: number; unlock_by_source: Record<string, number>
+    concern?: Record<string, number>; sample_view?: number; sample_view_outside?: Record<string, number>
   }
   sharing?: { share: number; card_save: number; compare_create: number; compare_view: number }
   sources?: { source: string; visits: number; started: number; completed: number }[]
@@ -485,6 +486,7 @@ function ResultFunnelSection({ stats }: { stats: Stats }) {
     { label: '원형 결과 확인', value: f.result_view, color: '#67e8f9' },
     { label: '보고서 버튼 클릭', value: f.report_click, color: '#818cf8' },
     { label: '보고서 조회', value: f.report_view, color: '#a78bfa' },
+    { label: '진로 견본 열람', value: f.sample_view ?? 0, color: '#e2c064' },
     { label: '진로 리포트 관심 클릭', value: f.unlock_click, color: '#c8a030' },
   ]
   const base = Math.max(f.completed, f.result_view, 1)
@@ -510,9 +512,13 @@ function ResultFunnelSection({ stats }: { stats: Stats }) {
               ))}
               {f.unlock_click > 0 && (
                 <p style={{ fontSize: 10, color: muted, marginTop: 4 }}>
-                  클릭 위치: 하단 고정 버튼 {f.unlock_by_source.sticky ?? 0} · 챕터 버튼 {f.unlock_by_source.chapter ?? 0}
+                  클릭 위치: 하단 고정 버튼 {f.unlock_by_source.sticky ?? 0} · 견본 아래 버튼 {f.unlock_by_source.sample ?? 0} · 예전 챕터 버튼 {f.unlock_by_source.chapter ?? 0}
                 </p>
               )}
+              <p style={{ fontSize: 10, color: muted, marginTop: 4 }}>
+                고민 선택: 진로 탐색 {f.concern?.find ?? 0} · 지금 막힘 {f.concern?.do ?? 0} · 그냥 궁금 {f.concern?.curious ?? 0}
+                {' '}· 홈·판매 페이지 견본 열람 {(f.sample_view_outside?.home ?? 0) + (f.sample_view_outside?.career ?? 0)}
+              </p>
             </div>
           )}
         </div>

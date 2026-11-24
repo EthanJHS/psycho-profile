@@ -283,7 +283,7 @@ export default function TestFlow({ lang }: { lang: Lang }) {
           </div>
 
           {/* 헤드라인 */}
-          <p className="text-center text-xs font-bold mb-3" style={{ color: 'rgba(200,160,48,0.8)', letterSpacing: '0.2em', textTransform: 'uppercase' }}>
+          <p className="text-center text-xs font-bold mb-3" style={{ color: 'rgba(200,160,48,0.85)', letterSpacing: '0.2em', textTransform: 'uppercase' }}>
             CORE TRAIT
           </p>
           <h1 className="text-center font-extrabold mb-4" style={{
@@ -317,7 +317,7 @@ export default function TestFlow({ lang }: { lang: Lang }) {
               fontSize: 12.5, fontWeight: 600,
               padding: '4px 12px', borderRadius: 99,
               background: 'rgba(200,160,48,0.1)',
-              color: 'rgba(200,160,48,0.8)',
+              color: 'rgba(200,160,48,0.85)',
               border: '1px solid rgba(200,160,48,0.25)',
             }}>{t.more}</span>
           </div>
@@ -339,8 +339,8 @@ export default function TestFlow({ lang }: { lang: Lang }) {
           <div className="mb-8 space-y-3">
             {t.guide.map((text, i) => (
               <div key={i} className="flex items-start gap-3">
-                <span style={{ color: 'rgba(200,160,48,0.6)', fontSize: 13.5, marginTop: 2, flexShrink: 0 }}>✦</span>
-                <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', lineHeight: 1.6 }}>{text}</p>
+                <span style={{ color: 'rgba(200,160,48,0.85)', fontSize: 13.5, marginTop: 2, flexShrink: 0 }}>✦</span>
+                <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)', lineHeight: 1.6 }}>{text}</p>
               </div>
             ))}
           </div>
@@ -358,7 +358,7 @@ export default function TestFlow({ lang }: { lang: Lang }) {
             {t.cta}
           </button>
 
-          <p className="text-center mt-4" style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.25)' }}>
+          <p className="text-center mt-4" style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.6)' }}>
             {t.ctaNote}
           </p>
         </div>
@@ -393,7 +393,7 @@ export default function TestFlow({ lang }: { lang: Lang }) {
             width: '100%', padding: 14, borderRadius: 14, cursor: 'pointer', fontSize: 14.5,
             background: 'transparent', border: '1px solid rgba(200,160,48,0.3)', color: 'rgba(239,230,210,0.8)',
           }}>{t.reviewLast}</button>
-          <p style={{ fontSize: 13, color: 'rgba(239,230,210,0.5)', marginTop: 14 }}>{t.reviewHint}</p>
+          <p style={{ fontSize: 13, color: 'rgba(239,230,210,0.6)', marginTop: 14 }}>{t.reviewHint}</p>
         </div>
       </main>
     )
@@ -456,7 +456,7 @@ export default function TestFlow({ lang }: { lang: Lang }) {
           )
         }
         return note ? (
-          <p role="status" className="w-full max-w-lg" style={{ fontSize: 13.5, color: 'rgba(200,168,75,0.8)', marginBottom: 10, textAlign: 'center' }}>{note}</p>
+          <p role="status" className="w-full max-w-lg" style={{ fontSize: 13.5, color: 'rgba(200,168,75,0.85)', marginBottom: 10, textAlign: 'center' }}>{note}</p>
         ) : null
       })()}
 

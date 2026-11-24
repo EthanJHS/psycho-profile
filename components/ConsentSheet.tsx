@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import type { TestConsent } from '@/lib/consent'
 import { PATHS, type Lang } from '@/lib/i18n'
+import { GOLD } from '@/lib/theme'
 
-const GOLD = '#c8a030'
 
 // 영어판 이용 연령은 16세 이상 — EU GDPR의 아동 동의 연령(국가별 13~16세) 중 가장 높은 기준에 맞춤
 const KO = {
@@ -87,7 +87,7 @@ export default function ConsentSheet({ onAgree, lang = 'ko' }: { onAgree: (c: Te
               style={{ width: 20, height: 20, marginTop: 1, flexShrink: 0, accentColor: GOLD }} />
             <span style={{ fontSize: 14, color: '#efe6d2', lineHeight: 1.55 }}>
               <b style={{ color: 'rgba(239,230,210,0.6)' }}>{t.optional}</b> {t.optionalText}
-              <span style={{ display: 'block', fontSize: 12, color: 'rgba(239,230,210,0.45)', marginTop: 2 }}>{t.optionalNote}</span>
+              <span style={{ display: 'block', fontSize: 12, color: 'rgba(239,230,210,0.6)', marginTop: 2 }}>{t.optionalNote}</span>
             </span>
           </label>
         </div>
@@ -110,9 +110,9 @@ export default function ConsentSheet({ onAgree, lang = 'ko' }: { onAgree: (c: Te
           {t.cta}
         </button>
         {!required && (
-          <p style={{ fontSize: 12, color: 'rgba(239,230,210,0.4)', textAlign: 'center', marginTop: 10 }}>{t.needRequired}</p>
+          <p style={{ fontSize: 12, color: 'rgba(239,230,210,0.6)', textAlign: 'center', marginTop: 10 }}>{t.needRequired}</p>
         )}
-        <p style={{ fontSize: 11.5, color: 'rgba(239,230,210,0.35)', lineHeight: 1.6, marginTop: 18 }}>
+        <p style={{ fontSize: 11.5, color: 'rgba(239,230,210,0.6)', lineHeight: 1.6, marginTop: 18 }}>
           {t.age}
         </p>
       </div>

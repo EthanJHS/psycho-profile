@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
       .select('session_id, started_at, completed_at, test_version, research_consent, archetype_primary, hexaco_h, hexaco_e, hexaco_x, hexaco_a, hexaco_c, hexaco_o, hexaco_answers, is_test')
       .like('test_version', 'hexaco%'),
     sb.from('events').select('event_type, metadata, created_at')
-      .in('event_type', ['hexaco_result_view', 'hexaco_report_click', 'hexaco_report_view', 'hexaco_unlock_click', 'hexaco_share', 'hexaco_card_save', 'hexaco_compare_create', 'hexaco_compare_view', 'waitlist_signup', 'free_test_abandon', 'result_scroll_depth'])
+      .in('event_type', ['hexaco_result_view', 'hexaco_report_click', 'hexaco_report_view', 'hexaco_unlock_click', 'hexaco_share', 'hexaco_card_save', 'hexaco_compare_create', 'hexaco_compare_view', 'waitlist_signup', 'free_test_abandon', 'result_scroll_depth', 'hexaco_concern_select', 'hexaco_sample_view', 'career_sample_view'])
       .gte('created_at', since14).limit(10000),
     sb.from('events').select('event_type, metadata, created_at').order('created_at', { ascending: false }).limit(20),
     sb.from('waitlist').select('email', { count: 'exact', head: true }).eq('locale', lang),
@@ -108,6 +108,10 @@ export async function GET(req: NextRequest) {
     report_view: by('hexaco_report_view').length,
     unlock_click: unlock.length,
     unlock_by_source: countBy(unlock, e => (e.metadata as Row)?.source as string),
+    // 진로 견본 (2026-11-24): 결과 화면의 고민 선택 분포·견본 열람, 홈·판매 페이지의 견본 열람
+    concern: countBy(by('hexaco_concern_select'), e => (e.metadata as Row)?.concern as string),
+    sample_view: by('hexaco_sample_view').length,
+    sample_view_outside: countBy(by('career_sample_view'), e => (e.metadata as Row)?.source as string),
   }
   const scroll = by('result_scroll_depth').filter(e => (e.metadata as Row)?.page === 'hexaco-report')
   const scroll_depth = Object.fromEntries([25, 50, 75, 100].map(d => [`${d}%`, scroll.filter(e => (e.metadata as Row)?.depth === d).length]))

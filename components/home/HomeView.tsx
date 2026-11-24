@@ -2,9 +2,12 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { PRICES, formatWon } from '@/lib/career/pricing'
+import CareerPreview from '@/components/career/CareerPreview'
+import type { CareerPreviewData } from '@/lib/career/sample-excerpt'
+import { trackEvent } from '@/lib/analytics'
 import { ARCHETYPES } from '@/lib/scoring-hexaco'
 import { CONTENT, PATHS, type Lang } from '@/lib/i18n'
+import { INK, GOLD, GOLD_SOFT, MUTED, FAINT, GOLD_BUTTON, TEXT } from '@/lib/theme'
 
 // 메인 페이지 — 한국어(/)·영어(/en) 공용. 영어판은 한국 전용 진로 리포트 소개를 빼고 공유 흐름을 강조
 const KO = {
@@ -56,14 +59,8 @@ const T: Record<Lang, typeof KO> = {
 }
 
 // 원형 그림(검은 바탕 · 금박 · 촛불빛 유화)에서 뽑은 팔레트
-const INK = '#0b0910'
-const GOLD = '#c8a030'
-const GOLD_SOFT = 'rgba(200,160,48,0.28)'
-const PARCHMENT = '#efe6d2'
-const MUTED = 'rgba(239,230,210,0.58)'
-const FAINT = 'rgba(239,230,210,0.38)'
+const PARCHMENT = TEXT
 const SERIF = 'var(--font-serif), "Nanum Myeongjo", "Noto Serif KR", serif'
-const GOLD_BUTTON = 'linear-gradient(135deg, #a8781f 0%, #e2c064 50%, #a8781f 100%)'
 
 // 히어로에서 순서대로 펼쳐 보일 원형 (색감이 서로 다른 것끼리 묶음)
 const HERO_DECK = [
@@ -137,67 +134,20 @@ function HeroDeck({ lang }: { lang: Lang }) {
   )
 }
 
-// ── CORE CAREER 소개: 시기를 고르면 탐색·향상 리포트가 무엇을 담는지 보여줌 (고등학생 버전은 판매하지 않음) ──
-const CAREER_STAGES = [
-  { id: 'college', label: '대학생', find: '전공 이후 먼저 살펴볼 직무 후보, 전공 전환 고민 정리', do: '학업 전략, 팀 프로젝트와 발표에서의 나' },
-  { id: 'jobseeker', label: '취준생', find: '먼저 살펴볼 직무 후보와 직무별 AI 변화 전망', do: '자기소개서에 쓸 강점 문장, 면접과 불합격 회복' },
-  { id: 'worker', label: '직장인', find: '지금 직장 진단(바꿀까, 조정할까)과 맞는 직무', do: '지금 자리에서의 성과, 잡 크래프팅, 번아웃 신호' },
-] as const
-
-function CareerSection() {
-  const [stage, setStage] = useState<(typeof CAREER_STAGES)[number]['id']>('jobseeker')
-  const cur = CAREER_STAGES.find(s => s.id === stage)!
+// ── CORE CAREER 소개: 가상 인물 견본 + 상품·가격 (components/career/CareerPreview, 2026-11-24) ──
+function CareerSection({ data }: { data: CareerPreviewData }) {
   return (
-    <section aria-labelledby="career-title" style={{ padding: '56px 16px', borderTop: `1px solid ${GOLD_SOFT}` }}>
+    <section style={{ padding: '56px 16px', borderTop: `1px solid ${GOLD_SOFT}` }}>
       <div style={{ maxWidth: 480, margin: '0 auto' }}>
-        <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <Eyebrow>CORE CAREER</Eyebrow>
-          <h2 id="career-title" style={{ fontFamily: SERIF, fontSize: 24, fontWeight: 700, color: PARCHMENT, marginBottom: 8, lineHeight: 1.4 }}>지금 시기에 맞춘<br />진로 리포트</h2>
-          <p style={{ fontSize: 13.5, color: MUTED, lineHeight: 1.7 }}>
-            무료 원형 검사로 성격은 이미 알고 있어요.<br />흥미·가치 질문을 더해 지금 나에게 필요한 답을 드려요.
-          </p>
-        </div>
-
-        <div role="tablist" aria-label="시기 선택" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 12 }}>
-          {CAREER_STAGES.map(s => (
-            <button key={s.id} role="tab" aria-selected={stage === s.id} onClick={() => setStage(s.id)} style={{
-              padding: '10px 0', borderRadius: 999, fontSize: 13.5, cursor: 'pointer', fontWeight: stage === s.id ? 800 : 500,
-              border: `1px solid ${stage === s.id ? 'transparent' : GOLD_SOFT}`,
-              background: stage === s.id ? GOLD_BUTTON : 'transparent', color: stage === s.id ? '#1a1206' : MUTED,
-            }}>{s.label}</button>
-          ))}
-        </div>
-
-        <div role="tabpanel" style={{ border: `1px solid ${GOLD_SOFT}`, borderRadius: 16, padding: '6px 18px', background: 'linear-gradient(160deg, rgba(60,40,12,0.35), rgba(20,15,24,0.6))' }}>
-          {[
-            ['탐색', '나에게 맞는 길 찾기', cur.find],
-            ['향상', '지금 자리에서 더 잘하기', cur.do],
-          ].map(([t, k, d], i) => (
-            <div key={t} style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '14px 0', borderBottom: i === 0 ? '1px solid rgba(200,160,48,0.14)' : 'none' }}>
-              <span aria-hidden style={{ width: 8, height: 8, marginTop: 8, transform: 'rotate(45deg)', background: GOLD, opacity: 0.75, flexShrink: 0 }} />
-              <div>
-                <p style={{ fontFamily: SERIF, fontSize: 15.5, fontWeight: 700, color: PARCHMENT }}>{t} <span style={{ fontFamily: 'inherit', fontSize: 12, fontWeight: 400, color: FAINT, marginLeft: 4 }}>{k}</span></p>
-                <p style={{ fontSize: 13, color: MUTED, marginTop: 3, lineHeight: 1.6 }}>{d}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-        <p style={{ fontSize: 12.5, color: FAINT, lineHeight: 1.6, margin: '10px 2px 0' }}>
-          모든 리포트에 관계 패턴, 시기별 스트레스 반응, 성장 로드맵이 함께 들어가요. 탐색과 향상을 묶어서 받을 수도 있어요.
-        </p>
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', margin: '18px 2px 14px' }}>
-          <p style={{ fontSize: 13, color: MUTED }}>탐색·향상 각 <span style={{ fontSize: 12, color: FAINT }}>· 묶음 {formatWon(PRICES.both)}</span></p>
-          <p style={{ fontFamily: SERIF, fontSize: 22, fontWeight: 700, color: PARCHMENT }}>{formatWon(PRICES.find)}</p>
-        </div>
-        <div style={{ textAlign: 'center' }}><GoldLink href="/career">진로 리포트 받기 →</GoldLink></div>
-        <p style={{ fontSize: 12, color: FAINT, textAlign: 'center', marginTop: 10 }}>무료 원형 검사를 먼저 마친 뒤 이어서 할 수 있어요</p>
+        <CareerPreview data={data} mode="home" id="home-career" onEvent={e => {
+          if (e.type === 'sample') trackEvent('career_sample_view', { stage: e.stage, plan: e.plan, source: 'home' }).catch(() => {})
+        }} />
       </div>
     </section>
   )
 }
 
-export default function HomeView({ lang }: { lang: Lang }) {
+export default function HomeView({ lang, career }: { lang: Lang; career?: CareerPreviewData }) {
   const t = T[lang]
   const archetypes = CONTENT[lang].archetypes
   const paths = PATHS[lang]
@@ -230,7 +180,7 @@ export default function HomeView({ lang }: { lang: Lang }) {
             {t.heroSub}
           </p>
           <GoldLink href={`${paths.test}?start=1`}>{t.heroCta}</GoldLink>
-          <p style={{ marginTop: 14, fontSize: 12, color: FAINT }}>{t.heroNote}</p>
+          <p style={{ marginTop: 14, fontSize: 13, color: FAINT }}>{t.heroNote}</p>
         </div>
       </section>
 
@@ -290,7 +240,7 @@ export default function HomeView({ lang }: { lang: Lang }) {
       </section>
 
       {/* ── CORE CAREER: 시기별 진로 리포트 (한국어판만) ── */}
-      {lang === 'ko' && <CareerSection />}
+      {lang === 'ko' && career && <CareerSection data={career} />}
 
       {/* ── 마무리 CTA ── */}
       <section style={{ padding: '64px 16px 72px', textAlign: 'center', borderTop: `1px solid ${GOLD_SOFT}`, background: 'radial-gradient(ellipse 70% 60% at 50% 100%, rgba(120,70,20,0.2), transparent 70%)' }}>
@@ -301,7 +251,7 @@ export default function HomeView({ lang }: { lang: Lang }) {
           </h2>
           <p style={{ fontSize: 14, color: MUTED, lineHeight: 1.8, marginBottom: 26 }}>{t.endSub}</p>
           <GoldLink href={`${paths.test}?start=1`}>{t.endCta}</GoldLink>
-          <p style={{ marginTop: 14, fontSize: 12, color: FAINT }}>{t.endNote}</p>
+          <p style={{ marginTop: 14, fontSize: 13, color: FAINT }}>{t.endNote}</p>
         </div>
       </section>
     </main>

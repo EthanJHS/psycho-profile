@@ -269,7 +269,7 @@ export async function saveHexacoResult(
 
 // ── HEXACO 결과 화면 행동 (미리보기·시뮬레이션 제외) ──
 export async function trackHexaco(
-  eventType: 'hexaco_result_view' | 'hexaco_report_click' | 'hexaco_report_view' | 'hexaco_unlock_click' | 'hexaco_share' | 'hexaco_card_save' | 'hexaco_compare_create' | 'hexaco_compare_view',
+  eventType: 'hexaco_result_view' | 'hexaco_report_click' | 'hexaco_report_view' | 'hexaco_unlock_click' | 'hexaco_share' | 'hexaco_card_save' | 'hexaco_compare_create' | 'hexaco_compare_view' | 'hexaco_concern_select' | 'hexaco_sample_view',
   metadata: Record<string, unknown> = {},
 ) {
   if (isAdminSim()) return

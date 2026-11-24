@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { OPERATOR, PRIVACY_CONTACT } from '@/lib/consent'
+import { GOLD, TEXT, MUTED } from '@/lib/theme'
 
 export const metadata: Metadata = {
   title: '이용약관',
@@ -8,9 +9,6 @@ export const metadata: Metadata = {
 }
 
 const TERMS_VERSION = '2026-10-15'
-const GOLD = '#c8a030'
-const TEXT = '#efe6d2'
-const MUTED = 'rgba(239,230,210,0.68)'
 const LINE = 'rgba(200,160,48,0.22)'
 
 function Article({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {

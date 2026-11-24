@@ -71,14 +71,14 @@ function AwakeningScreen({ onDone, messages }: { onDone: () => void; messages: s
         background: 'radial-gradient(ellipse, rgba(124,58,237,0.18) 0%, transparent 65%)',
         filter: 'blur(2px)',
       }} />
-      <div style={{ fontSize: 48, color: 'rgba(200,168,75,0.25)', marginBottom: 32, animation: 'spin 8s linear infinite' }}>⬡</div>
+      <div style={{ fontSize: 48, color: 'rgba(200,168,75,0.85)', marginBottom: 32, animation: 'spin 8s linear infinite' }}>⬡</div>
       <div style={{ fontSize: 72, fontWeight: 900, color: '#fff', letterSpacing: '-0.05em', lineHeight: 1, marginBottom: 20, fontVariantNumeric: 'tabular-nums' }}>
-        {pct}<span style={{ fontSize: 28, color: 'rgba(200,168,75,0.6)', marginLeft: 4 }}>%</span>
+        {pct}<span style={{ fontSize: 28, color: 'rgba(200,168,75,0.85)', marginLeft: 4 }}>%</span>
       </div>
       <div style={{ width: 200, height: 2, background: 'rgba(255,255,255,0.06)', borderRadius: 99, marginBottom: 24 }}>
         <div style={{ height: '100%', borderRadius: 99, width: `${pct}%`, background: 'linear-gradient(90deg, #7c3aed, #c8a030)', transition: 'width 0.05s linear', boxShadow: '0 0 8px rgba(200,168,75,0.4)' }} />
       </div>
-      <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.35)', letterSpacing: '0.05em', minHeight: 20 }}>{msg}</p>
+      <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)', letterSpacing: '0.05em', minHeight: 20 }}>{msg}</p>
     </div>
   )
 }
@@ -103,16 +103,16 @@ function ArchetypeHero({ id, name, nameEn, tagline, eyebrow, cta, onCta, closeNo
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(8,6,14,0.5) 0%, transparent 20%)' }} />
 
       <div style={{ position: 'absolute', top: 24, left: 0, right: 0, textAlign: 'center' }}>
-        <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.2em', color: 'rgba(200,168,75,0.8)', textTransform: 'uppercase' }}>{eyebrow}</p>
+        <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.2em', color: 'rgba(200,168,75,0.85)', textTransform: 'uppercase' }}>{eyebrow}</p>
       </div>
 
       <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0 24px 40px', textAlign: 'center' }}>
         <p style={{ fontSize: 42, fontWeight: 900, color: '#fff', letterSpacing: '-0.04em', lineHeight: 1.1, marginBottom: 6 }}>{name}</p>
         {nameEn && (
-          <p style={{ fontSize: 11, fontWeight: 700, color: 'rgba(200,168,75,0.55)', letterSpacing: '0.2em', marginBottom: 14 }}>{nameEn}</p>
+          <p style={{ fontSize: 11, fontWeight: 700, color: 'rgba(200,168,75,0.85)', letterSpacing: '0.2em', marginBottom: 14 }}>{nameEn}</p>
         )}
         {tagline && (
-          <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)', fontStyle: 'italic', lineHeight: 1.55, marginBottom: closeNote ? 10 : 28, marginTop: nameEn ? 0 : 12 }}>&ldquo;{tagline}&rdquo;</p>
+          <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', fontStyle: 'italic', lineHeight: 1.55, marginBottom: closeNote ? 10 : 28, marginTop: nameEn ? 0 : 12 }}>&ldquo;{tagline}&rdquo;</p>
         )}
         {closeNote && (
           <p style={{ fontSize: 13.5, color: 'rgba(226,192,100,0.9)', lineHeight: 1.55, marginBottom: 24 }}>{closeNote}</p>
@@ -201,7 +201,7 @@ function ResultHeroInner({ lang }: { lang: Lang }) {
     return (
       <main style={{ minHeight: '100svh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
         <div style={{ width: 40, height: 40, borderRadius: '50%', border: '2px solid rgba(200,168,75,0.2)', borderTopColor: 'rgba(200,168,75,0.7)', animation: 'spin 0.8s linear infinite' }} />
-        <p style={{ fontSize: 12, color: 'rgba(200,168,75,0.4)', letterSpacing: '0.1em' }}>READING THE TOME...</p>
+        <p style={{ fontSize: 12, color: 'rgba(200,168,75,0.85)', letterSpacing: '0.1em' }}>READING THE TOME...</p>
       </main>
     )
   }

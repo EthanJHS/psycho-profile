@@ -7,8 +7,9 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      // 관리자·비공개 유료 리포트·API, 그리고 개인 응답·점수가 담긴 결과·비교 페이지
-      disallow: ['/admin', '/career', '/api/', '/hexaco-result', '/en/result', '/compare', '/en/compare'],
+      // 관리자·API, 개인 응답·점수가 담긴 결과·비교 페이지, 유료 검사·리포트·주문(/career/ 하위)
+      // 판매 페이지 /career 자체는 공개 (2026-10-15 판매 시작). '/career/'는 하위 경로만 막는다
+      disallow: ['/admin', '/career/', '/api/', '/hexaco-result', '/en/result', '/compare', '/en/compare'],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   }

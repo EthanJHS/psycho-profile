@@ -12,7 +12,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'An anchor of trust who tries to hold others steady through principle and responsibility',
     shadow: 'Carrying every responsibility alone can be wearing, and holding on to familiar ways can slow down change',
     shortDesc: 'This archetype pictures someone who lives by keeping their word and respecting the norms that hold people together. At its center is the wish to carry out their part for the people and communities around them.',
-    traits: ['Strong sense of duty', 'Consistent principles', 'Genuine care for others', 'Steady reliability'],
+    traits: ['Sense of duty', 'Consistent principles', 'Genuine care for others', 'Seeking stability'],
   },
 
   warrior: {
@@ -22,7 +22,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'An idealist who tries not to back down in the face of injustice',
     shadow: 'Focusing on who’s right and who’s wrong can turn potential allies into opponents',
     shortDesc: 'This archetype pictures someone who steps forward for what they believe is right. At its center is a reluctance to settle for easy compromises — and the task is keeping goals clear so that energy doesn’t go into draining battles.',
-    traits: ['Sense of justice', 'Strong drive', 'Direct expression', 'High principles'],
+    traits: ['Sense of justice', 'Stepping forward', 'Direct expression', 'Valuing principle'],
   },
 
   visionary: {
@@ -32,7 +32,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'Someone who tries to build a better future on solid principles',
     shadow: 'Without a plan to carry it out, a vision can stay a statement',
     shortDesc: 'This archetype pictures someone who imagines how things could be better and wants to share that picture with others. Principle and openness to new ideas sit together here, and the task is turning the picture into an actual plan.',
-    traits: ['Long-term perspective', 'Inspiring communication', 'Principled leadership', 'Intellectual curiosity'],
+    traits: ['Long-term perspective', 'Sharing a vision', 'Valuing principle', 'Intellectual curiosity'],
   },
 
   artisan: {
@@ -42,7 +42,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'A quiet craftsperson who keeps working toward the finished piece',
     shadow: 'Holding tight to one’s own standards can make other approaches hard to accept, and collaboration can drift away',
     shortDesc: 'This archetype pictures someone who doesn’t easily bend their own standards and way of doing things. Caring more about the work than the people, they try to see quality through to the end — and sometimes clash with other approaches.',
-    traits: ['Pursuit of craft', 'Independent judgment', 'Technical rigor', 'Respect for tradition'],
+    traits: ['Pursuit of craft', 'Independent judgment', 'Leaning toward precision', 'Respect for tradition'],
   },
 
   sentinel: {
@@ -52,7 +52,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'A watchkeeper who tries to hold to principle without being swayed by emotion',
     shadow: 'Leading with principle can mean missing the warmth someone needs',
     shortDesc: 'This archetype pictures someone who follows rules and procedures consistently and puts principle before feeling. At its center is a wish to stay steady — and putting the rule before the context can create friction.',
-    traits: ['Principle-driven', 'Emotional restraint', 'Systematic approach', 'Consistent standards'],
+    traits: ['Principle-driven', 'Emotional restraint', 'Preferring structure', 'Consistent standards'],
   },
 
   conqueror: {
@@ -62,7 +62,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'Someone who tries to push forward with the plan without flinching',
     shadow: 'Rushing for results at the cost of fairness can shake the trust that’s been built',
     shortDesc: 'This archetype pictures someone who, once a goal is set, moves with calculation ahead of feeling. They try not to back down from competition — and the biggest risk can come from overlooking the feelings and values of the people alongside them.',
-    traits: ['Strategic thinking', 'Emotional control', 'Strong execution', 'Drive to lead'],
+    traits: ['Strategy-minded', 'Emotional restraint', 'Action-minded', 'Drive to lead'],
   },
 
   opportunist: {
@@ -72,7 +72,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'A scout who tries to read the current and move first',
     shadow: 'When direction shifts with every new opening, others can find it hard to predict',
     shortDesc: 'This archetype pictures someone who watches for change and tries to catch the possibilities inside it. Open and flexible — though when standards shift often, others can find it hard to know where they stand.',
-    traits: ['Reading the room', 'Fast adaptation', 'Open exploration', 'Nimble action'],
+    traits: ['Watching the room', 'Fast adaptation', 'Open exploration', 'Nimble moves'],
   },
 
   strategist: {
@@ -82,7 +82,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'A planner who tries to read the whole board and design one step ahead',
     shadow: 'Keeping intentions private for too long can make others feel distant',
     shortDesc: 'This archetype pictures someone who looks at the whole structure first and aims for big results with few moves. At its center is the urge to analyze and plan — and not revealing intentions can make relationships feel stiff.',
-    traits: ['Structural thinking', 'Command of information', 'Long-range planning', 'Controlled execution'],
+    traits: ['Structural thinking', 'Gathering information', 'Long-range planning', 'Preferring control'],
   },
 
   charmer: {
@@ -92,7 +92,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'A presence that tries to bring energy into a room',
     shadow: 'Spending energy managing the mood can cost chances to share what one really feels',
     shortDesc: 'This archetype pictures someone who livens up the room and tries to move people. They tend to draw energy from others, and the task is using that energy to share something sincere rather than to get a calculated reaction.',
-    traits: ['Strong presence', 'Emotional sensitivity', 'Social energy', 'Persuasiveness'],
+    traits: ['Presence', 'Emotional sensitivity', 'Social energy', 'Leaning toward persuasion'],
   },
 
   companion: {
@@ -102,7 +102,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'Someone who tries to stay close and bring warmth',
     shadow: 'The deeper one goes into someone else’s feelings, the easier it is to put one’s own needs last',
     shortDesc: 'This archetype pictures someone who finds their truest self in relationships. At its center is the wish to accept people and stay by their side.',
-    traits: ['Heartfelt empathy', 'Devoted relationships', 'Emotional sensitivity', 'Deep trustworthiness'],
+    traits: ['Empathy-minded', 'Devoted relationships', 'Emotional sensitivity', 'Staying close'],
   },
 
   empath: {
@@ -112,7 +112,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'An inward resonator who takes in the world deeply through senses and feelings',
     shadow: 'Days with too much going on can be tiring, so time alone to recover matters',
     shortDesc: 'This archetype pictures someone who responds deeply to other people’s feelings and to beauty in the world. Time alone to sort through the inner world is how they come back to themselves.',
-    traits: ['Deep sensitivity', 'Rich imagination', 'Inward energy', 'Artistic attunement'],
+    traits: ['Deep sensitivity', 'Leaning toward imagination', 'Inward energy', 'Artistic attunement'],
   },
 
   passionate: {
@@ -122,7 +122,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'Someone who tries to live each moment with full emotional energy',
     shadow: 'Words said in the heat of the moment can linger in a relationship for a long time',
     shortDesc: 'This archetype pictures someone who shows emotions as they are rather than hiding them. That energy can liven up the people around them — but if feelings keep running ahead, relationships can start to crack.',
-    traits: ['Vivid emotional expression', 'Instant reactions', 'High energy', 'Direct communication'],
+    traits: ['Emotional expression', 'Instant reactions', 'Liveliness', 'Direct communication'],
   },
 
   fighter: {
@@ -132,7 +132,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'Someone who tries to step up to friction without backing down',
     shadow: 'Once everything becomes a competition, chances to work together can slip by',
     shortDesc: 'This archetype pictures someone who doesn’t back away from conflict or competition and steps forward. At its center is being less shaken by worry and holding one’s own ground — and pushing without consideration can wear out the people nearby.',
-    traits: ['Goal-oriented', 'Emotional restraint', 'Focused execution', 'Competitive spirit'],
+    traits: ['Facing conflict', 'Less shaken by worry', 'Stepping up in front of people', 'Competitive spirit'],
   },
 
   coordinator: {
@@ -142,7 +142,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'A connector who tries to link people and tasks so the whole thing runs',
     shadow: 'Trying to keep everyone aligned can mean losing track of one’s own direction',
     shortDesc: 'This archetype pictures someone who organizes and connects relationships and roles between people. Outgoing energy, a wish to accommodate, and a liking for structure come together here.',
-    traits: ['Social coordination', 'Relationship building', 'Systematic thinking', 'Collaborative mindset'],
+    traits: ['Coordinating people', 'Relationship building', 'Preferring structure', 'Collaborative mindset'],
   },
 
   sage: {
@@ -152,7 +152,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'Someone who tries to weave principle, knowledge, and inquiry together',
     shadow: 'The more certain one is of what one knows, the slower new perspectives may sink in',
     shortDesc: 'This archetype pictures someone who seeks truth and principle and tries to live them out. A wish to learn, diligence, and an open mind sit together here, sometimes leading to a wish to share what’s been learned.',
-    traits: ['Intellectual inquiry', 'Principled living', 'Deep insight', 'Scholarly diligence'],
+    traits: ['Intellectual inquiry', 'Principled living', 'Thinking things through', 'Love of learning'],
   },
 
   analyst: {
@@ -162,7 +162,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'An analyst who tries to break complexity down to find what’s essential',
     shadow: 'When critique becomes a habit, it’s easy to get stuck finding flaws instead of building alternatives',
     shortDesc: 'This archetype pictures someone who looks for the contradictions and gaps beneath the surface. They trust logic over emotion and try not to accept any claim without checking it.',
-    traits: ['Critical analysis', 'Intellectual independence', 'Emotional restraint', 'Deconstruction'],
+    traits: ['Critical analysis', 'Intellectual independence', 'Emotional restraint', 'Looking at structure'],
   },
 
   explorer: {
@@ -172,7 +172,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'An adventurer who heads into the unknown first',
     shadow: 'Always chasing the next new thing can leave little time to build depth in one place',
     shortDesc: 'This archetype pictures someone who gets excited by the unknown. They move toward new experiences and knowledge first — though finding it hard to stay in one place can get in the way of going deep.',
-    traits: ['Adventurous exploration', 'Fearless challenge', 'Intellectual openness', 'Love of freedom'],
+    traits: ['Adventurous exploration', 'Drawn to the new', 'Intellectual openness', 'Love of freedom'],
   },
 
   dreamer: {
@@ -182,7 +182,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'An imaginer who pictures possibilities beyond reality',
     shadow: 'The bigger the plans in one’s head, the later they may make it into the real world',
     shortDesc: 'This archetype pictures someone who carries a whole other world in their head. Their mind goes to imagining and thinking in new ways, and the task is building the structure and drive to turn that into action.',
-    traits: ['Rich imagination', 'Creative thinking', 'Inward focus', 'Original perspective'],
+    traits: ['Leaning toward imagination', 'New ideas', 'Inward focus', 'Seeking other perspectives'],
   },
 
   cynic: {
@@ -192,7 +192,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'A clear-eyed realist who tries not to be fooled',
     shadow: 'When doubt becomes the default, even trustworthy people can end up kept at a distance',
     shortDesc: 'This archetype pictures someone who looks at hidden intent before the words on the surface. At its center is a reluctance to take things on trust — but closing the door even on people worth trusting can mean carrying things alone for a long time.',
-    traits: ['Sharp skepticism', 'Hard to fool', 'Critical worldview', 'Independent distance'],
+    traits: ['Skeptical eye', 'Slow to trust', 'Critical worldview', 'Independent distance'],
   },
 
   pragmatist: {
@@ -212,7 +212,7 @@ export const ARCHETYPE_DETAILS_EN: Record<string, ArchetypeDetail> = {
     light: 'Someone who weighs reality and counts the costs and benefits',
     shadow: 'Using gains and losses as the only measure can make relationships feel transactional',
     shortDesc: 'This archetype pictures someone who tries to see the world as it is. Real gains and stability come before romance or ideals, and their mind goes to managing resources and keeping risk low.',
-    traits: ['Realistic judgment', 'Cost-benefit sense', 'Systematic execution', 'Risk management'],
+    traits: ['Realistic judgment', 'Weighing costs and benefits', 'Preferring structure', 'Reducing risk'],
   },
 
   hedonist: {

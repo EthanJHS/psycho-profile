@@ -9,10 +9,8 @@ import { rememberReport, forgetOrder } from '@/lib/career/my-reports'
 import { VALUE_CARDS, LIFE_STAGES, type LifeStage, type Plan } from '@/lib/paid-v2/items'
 import { ensureProfile } from '@/lib/profile'
 import { loadConsent } from '@/lib/consent'
+import { GOLD, TEXT, MUTED, FAINT } from '@/lib/theme'
 
-const GOLD = '#c8a030'
-const TEXT = '#efe6d2'
-const MUTED = 'rgba(239,230,210,0.62)'
 const SERIF = 'var(--font-serif), serif'
 const KEY = 'ct_career_progress'
 
@@ -231,7 +229,7 @@ function CareerTest() {
                 )
               })}
             </div>
-            <p style={{ fontSize: 11.5, color: 'rgba(239,230,210,0.4)', marginTop: 10 }}>{screen.scale.map((s, i) => `${i + 1} ${s}`).join(' · ')}</p>
+            <p style={{ fontSize: 12.5, color: FAINT, marginTop: 10 }}>{screen.scale.map((s, i) => `${i + 1} ${s}`).join(' · ')}</p>
           </div>
         )}
 

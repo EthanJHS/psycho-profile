@@ -7,17 +7,12 @@ import { scoreHexaco, type HexacoFactor } from '@/lib/scoring-hexaco'
 import { trackHexaco, isAdminSim } from '@/lib/analytics'
 import { COMPARE_PENDING_KEY, compareProfiles, decodeCompareCode, encodeCompareCode, profileOf, type CompareProfile, type FactorDiff } from '@/lib/compare'
 import { CONTENT, PATHS, STORAGE, type Lang } from '@/lib/i18n'
+import { GOLD, GOLD_SOFT, TEXT, MUTED, FAINT, GOLD_BUTTON } from '@/lib/theme'
 
 // 친구와 비교하기 — 한국어(/compare)·영어(/en/compare) 공용
 // 링크(?f=코드)의 친구 점수와, 이 브라우저에 있는 내 검사 결과를 나란히 보여준다. 서버에는 아무것도 저장하지 않음
-const GOLD = '#c8a030'
-const GOLD_SOFT = 'rgba(200,160,48,0.28)'
-const TEXT = '#efe6d2'
-const MUTED = 'rgba(239,230,210,0.66)'
-const FAINT = 'rgba(239,230,210,0.45)'
 const SERIF = 'var(--font-serif), serif'
 const BLUE = '#93a6cc'
-const GOLD_BUTTON = 'linear-gradient(135deg, #a8781f 0%, #e2c064 50%, #a8781f 100%)'
 
 type Lines = Record<HexacoFactor, { similar: string; meHigher: string; themHigher: string }>
 

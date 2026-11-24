@@ -4,14 +4,10 @@ import { notFound } from 'next/navigation'
 import { CONTENT, PATHS, type Lang } from '@/lib/i18n'
 import { definingFactors, similarArchetypes } from '@/lib/archetype-page'
 import { w } from '@/lib/career/report-content'
+import { GOLD, GOLD_SOFT, TEXT, MUTED, FAINT } from '@/lib/theme'
 
 // 원형 소개 페이지 — 한국어(/a/[id])·영어(/en/a/[id]) 공용.
 // 공유 링크의 도착지이자 검색으로 들어오는 입구. 공유한 사람의 점수는 담지 않고 원형 소개만 보여줌
-const GOLD = '#c8a030'
-const GOLD_SOFT = 'rgba(200,168,75,0.25)'
-const TEXT = '#efe6d2'
-const MUTED = 'rgba(239,230,210,0.68)'
-const FAINT = 'rgba(239,230,210,0.45)'
 const SERIF = 'var(--font-serif), serif'
 
 // 영어: 원형 이름("The Sage")을 문장 중간에 쓸 때는 소문자 the
@@ -133,7 +129,7 @@ export default function SharedArchetype({ lang, id }: { lang: Lang; id: string }
           <img src={`/archetypes/w/${id}.webp`} alt={d.name} style={{ width: '100%', aspectRatio: '3 / 4', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, transparent 45%, rgba(8,6,14,0.95) 100%)' }} />
           <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0 20px 20px' }}>
-            {lang === 'ko' && <p style={{ fontSize: 10, fontWeight: 700, color: 'rgba(200,168,75,0.6)', letterSpacing: '0.18em' }}>{d.nameEn}</p>}
+            {lang === 'ko' && <p style={{ fontSize: 11, fontWeight: 700, color: 'rgba(226,192,100,0.85)', letterSpacing: '0.18em' }}>{d.nameEn}</p>}
             <h1 style={{ fontSize: 34, fontWeight: 900, color: '#fff', letterSpacing: '-0.04em', lineHeight: 1.1, margin: '4px 0 8px' }}>{d.name}</h1>
             <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', lineHeight: 1.5 }}>{d.tagline}</p>
           </div>

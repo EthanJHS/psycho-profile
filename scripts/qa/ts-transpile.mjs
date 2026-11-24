@@ -7,10 +7,13 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const ts = createRequire(import.meta.url)('typescript')
+const ROOT = new URL('../../', import.meta.url)   // 저장소 루트 — tsconfig의 "@/*": ["./*"] 별칭과 같게
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    const relative = specifier.startsWith('./') || specifier.startsWith('../')
+    // 앱 코드의 '@/lib/...' 별칭 (lib/career/sample-excerpt.ts 등)
+    if (specifier.startsWith('@/')) specifier = new URL(specifier.slice(2), ROOT).href
+    const relative = specifier.startsWith('./') || specifier.startsWith('../') || specifier.startsWith('file:')
     if (relative && !/\.[cm]?[jt]sx?$/.test(specifier)) {
       try { return nextResolve(`${specifier}.ts`, context) } catch { /* .ts가 없으면 원래 경로로 */ }
     }
