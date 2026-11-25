@@ -16,6 +16,18 @@ export function readFreeAnswers(): Record<string, number> | null {
   } catch { return null }
 }
 
+// 테스트 기기 전용 — 결제 흐름을 시험할 때 무료 검사를 매번 하지 않도록 가상 응답(48문항)을 이 탭에 넣는다.
+// 실제 검사처럼 DB에는 저장하지 않는다(검사 세션이 없으므로). 결제·환불은 실제로 일어난다.
+const TEST_TARGET: Record<string, number> = { H: 3.6, E: 3.0, X: 3.4, A: 3.4, C: 3.8, O: 3.8 }
+export function writeTestFreeAnswers(): boolean {
+  const out: Record<string, number> = {}
+  QUESTIONS.forEach((q, i) => {
+    const v = Math.max(1, Math.min(5, Math.round(TEST_TARGET[q.factor] + [0, 0.4, -0.4, 0][i % 4])))
+    out[q.id] = q.reverse ? 6 - v : v
+  })
+  try { sessionStorage.setItem('hexaco_answers', JSON.stringify(out)); return true } catch { return false }
+}
+
 // 무료 결과를 짧은 코드로 — 유료 검사 기록에 함께 남겨 두 검사를 확실히 잇는다
 export function freeResultCode(a: Record<string, number>): string | null {
   return encodeHexacoAnswers(a)

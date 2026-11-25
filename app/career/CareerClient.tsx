@@ -6,14 +6,14 @@ import { useEffect, useRef, useState } from 'react'
 import { LIFE_STAGES, GOALS, itemCount, type LifeStage, type Plan } from '@/lib/paid-v2/items'
 import { loadConsent, saveConsent, OPERATOR } from '@/lib/consent'
 import ConsentSheet from '@/components/ConsentSheet'
-import { readFreeAnswers, freeResultCode } from '@/lib/career/free-link'
+import { readFreeAnswers, freeResultCode, writeTestFreeAnswers } from '@/lib/career/free-link'
 import { loadMyReports, loadMyOrders, type MyReport, type MyOrder } from '@/lib/career/my-reports'
 import { PRICES, SELLABLE_STAGES, formatWon } from '@/lib/career/pricing'
 import { ensureProfile } from '@/lib/profile'
 import { GOLD, TEXT, MUTED, FAINT, GOLD_BUTTON } from '@/lib/theme'
 import CareerPreview from '@/components/career/CareerPreview'
 import type { CareerPreviewData } from '@/lib/career/sample-excerpt'
-import { trackEvent } from '@/lib/analytics'
+import { trackEvent, isTestDevice } from '@/lib/analytics'
 
 const SERIF = 'var(--font-serif), serif'
 const PAYAPP_SCRIPT = 'https://lite.payapp.kr/public/api/v2/payapp-lite.js'
@@ -84,9 +84,10 @@ export default function CareerClient({ preview, initialStage, initialPlan }: { p
   const [payingOrder, setPayingOrder] = useState<string | null>(null)
   const [mine, setMine] = useState<MyReport[]>([])
   const [orders, setOrders] = useState<MyOrder[]>([])
+  const [testDevice, setTestDevice] = useState(false)
   const polling = useRef(false)
 
-  useEffect(() => { setHasHexaco(!!readFreeAnswers()); setMine(loadMyReports()); setOrders(loadMyOrders()) }, [])
+  useEffect(() => { setHasHexaco(!!readFreeAnswers()); setMine(loadMyReports()); setOrders(loadMyOrders()); setTestDevice(isTestDevice()) }, [])
 
   // 결제창을 연 뒤 — 이 화면에서도 결제 확정을 확인해 주문 화면으로 이어줌 (결제창이 새 창에서 끝나는 경우 대비)
   useEffect(() => {
@@ -175,6 +176,22 @@ export default function CareerClient({ preview, initialStage, initialPlan }: { p
               ))}
             </ul>
           </section>
+        )}
+
+        {/* 테스트 기기(관리자 화면에서 켠 브라우저)에만 보임 — 결제·환불 시험용 */}
+        {testDevice && (
+          <div style={{ border: '1px dashed rgba(120,200,160,0.6)', borderRadius: 12, padding: '12px 14px', marginBottom: 18, background: 'rgba(60,140,100,0.1)' }}>
+            <p style={{ fontSize: 13, fontWeight: 700, color: '#9fe0bf', marginBottom: 4 }}>테스트 기기</p>
+            <p style={{ fontSize: 12.5, color: MUTED, lineHeight: 1.6 }}>
+              결제와 환불은 실제로 일어나요. 시험이 끝나면 관리자 화면에서 이 주문을 환불해 주세요.
+            </p>
+            {hasHexaco === false && (
+              <button onClick={() => { if (writeTestFreeAnswers()) setHasHexaco(true) }}
+                style={{ marginTop: 10, padding: '10px 16px', borderRadius: 999, border: '1px solid rgba(120,200,160,0.7)', background: 'transparent', color: '#9fe0bf', fontWeight: 700, fontSize: 13.5, cursor: 'pointer' }}>
+                가상 검사 결과로 결제 화면 열기
+              </button>
+            )}
+          </div>
         )}
 
         {hasHexaco === false ? (
