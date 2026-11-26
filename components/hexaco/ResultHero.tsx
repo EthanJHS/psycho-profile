@@ -6,7 +6,7 @@ import { scoreHexaco, HexacoResult } from '@/lib/scoring-hexaco'
 import { saveHexacoResult, trackHexaco } from '@/lib/analytics'
 import { decodeHexacoAnswers } from '@/lib/hexaco-encoding'
 import { CONTENT, HEXACO_VERSION_BY_LANG, PATHS, STORAGE, type Lang } from '@/lib/i18n'
-import { isCloseCall, isExactTie, isLowSignal } from '@/lib/personalize-result'
+import { isCloseCall, isExactTie, isLowSignal, getDistinguishingTraits } from '@/lib/personalize-result'
 
 // 결과 첫 화면(각성 로딩 → 원형 히어로) — 한국어(/hexaco-result)·영어(/en/result) 공용
 const KO = {
@@ -16,6 +16,7 @@ const KO = {
   closeTo: (name: string) => `거의 같은 거리에 ${name}도 있어요`,
   tieWith: (name: string) => `${name}도 똑같은 거리예요 · 같은 거리의 원형이 더 있을 수 있어요`,
   cta: '원형에 대해 자세히 알아보기 →',
+  standout: '내 응답에서 두드러진 점',
 }
 
 // 영어 문구는 한국어와 같은 키를 가져야 함 (빠지면 타입 오류)
@@ -28,6 +29,7 @@ const T: Record<Lang, typeof KO> = {
     closeTo: (name: string) => `${name} is almost as close`,   // 문장 첫머리라 The 그대로
     tieWith: (name: string) => `${name} is exactly as close · other archetypes may be too`,
     cta: 'Explore your archetype →',
+    standout: 'What stood out in your answers',
   },
 }
 
@@ -84,8 +86,10 @@ function AwakeningScreen({ onDone, messages }: { onDone: () => void; messages: s
 }
 
 // ── 풀스크린 히어로 ──────────────────────────────────────────────────────────
-function ArchetypeHero({ id, name, nameEn, tagline, eyebrow, cta, onCta, closeNote }: {
-  id: string; name: string; nameEn?: string; tagline?: string; eyebrow: string; cta: string; onCta: () => void; closeNote?: string
+// 첫 화면에서 클릭 없이 "맞네"가 먼저 오게 — 원형의 일상 대사와 내 응답에서 두드러진 점 2개 (2026-11-27)
+function ArchetypeHero({ id, name, nameEn, tagline, daily, standout, standoutLabel, eyebrow, cta, onCta, closeNote }: {
+  id: string; name: string; nameEn?: string; tagline?: string; daily?: string; standout: string[]; standoutLabel: string
+  eyebrow: string; cta: string; onCta: () => void; closeNote?: string
 }) {
   const [visible, setVisible] = useState(true)
   return (
@@ -111,8 +115,21 @@ function ArchetypeHero({ id, name, nameEn, tagline, eyebrow, cta, onCta, closeNo
         {nameEn && (
           <p style={{ fontSize: 11, fontWeight: 700, color: 'rgba(200,168,75,0.85)', letterSpacing: '0.2em', marginBottom: 14 }}>{nameEn}</p>
         )}
-        {tagline && (
-          <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', fontStyle: 'italic', lineHeight: 1.55, marginBottom: closeNote ? 10 : 28, marginTop: nameEn ? 0 : 12 }}>&ldquo;{tagline}&rdquo;</p>
+        {daily ? (
+          // 대사는 원형 데이터에 따옴표까지 들어 있음
+          <p style={{ fontSize: 18, fontWeight: 700, color: '#fff', lineHeight: 1.5, marginBottom: 16, marginTop: nameEn ? 0 : 12, textWrap: 'balance', textShadow: '0 2px 12px rgba(8,6,14,0.8)' }}>{daily}</p>
+        ) : tagline && (
+          <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', fontStyle: 'italic', lineHeight: 1.55, marginBottom: 16, marginTop: nameEn ? 0 : 12 }}>&ldquo;{tagline}&rdquo;</p>
+        )}
+        {standout.length > 0 && (
+          <div style={{ marginBottom: closeNote ? 12 : 26 }}>
+            <p style={{ fontSize: 11.5, fontWeight: 700, color: 'rgba(226,192,100,0.9)', letterSpacing: '0.08em', marginBottom: 8 }}>{standoutLabel}</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+              {standout.map(s => (
+                <span key={s} style={{ fontSize: 13.5, color: '#efe6d2', padding: '6px 12px', borderRadius: 999, border: '1px solid rgba(226,192,100,0.45)', background: 'rgba(8,6,14,0.55)', lineHeight: 1.35 }}>{s}</span>
+              ))}
+            </div>
+          </div>
         )}
         {closeNote && (
           <p style={{ fontSize: 13.5, color: 'rgba(226,192,100,0.9)', lineHeight: 1.55, marginBottom: 24 }}>{closeNote}</p>
@@ -225,6 +242,10 @@ function ResultHeroInner({ lang }: { lang: Lang }) {
           // 영어판은 이름 자체가 영문이라 보조 표기를 생략
           nameEn={lang === 'ko' ? detail?.nameEn : undefined}
           tagline={detail?.tagline}
+          daily={detail?.daily}
+          // 중간이 아닌 요인 중 가장 치우친 2개 (모두 중간이면 비워 둠 — 억지로 뽑지 않음)
+          standout={previewId ? [] : getDistinguishingTraits(result, CONTENT[lang].personalize).slice(0, 2)}
+          standoutLabel={t.standout}
           eyebrow={isLowSignal(result) ? t.yourArchetypeLow : t.yourArchetype}
           cta={t.cta}
           onCta={goToReport}
