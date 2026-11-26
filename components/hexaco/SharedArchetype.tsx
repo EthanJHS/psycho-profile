@@ -5,6 +5,7 @@ import { CONTENT, PATHS, type Lang } from '@/lib/i18n'
 import { definingFactors, similarArchetypes } from '@/lib/archetype-page'
 import { w } from '@/lib/career/report-content'
 import { GOLD, GOLD_SOFT, TEXT, MUTED, FAINT } from '@/lib/theme'
+import type { HexacoFactor } from '@/lib/scoring-hexaco'
 
 // 원형 소개 페이지 — 한국어(/a/[id])·영어(/en/a/[id]) 공용.
 // 공유 링크의 도착지이자 검색으로 들어오는 입구. 공유한 사람의 점수는 담지 않고 원형 소개만 보여줌
@@ -12,6 +13,24 @@ const SERIF = 'var(--font-serif), serif'
 
 // 영어: 원형 이름("The Sage")을 문장 중간에 쓸 때는 소문자 the
 const mid = (name: string) => name.replace(/^The /, 'the ')
+
+// 닮은 원형과의 차이 — [더 높을 때, 더 낮을 때]의 행동 표현
+const DIFF_KO: Record<HexacoFactor, [string, string]> = {
+  H: ['원칙과 정직을 더 앞세우는 편이에요', '그때그때 상황을 보며 유연하게 판단하는 편이에요'],
+  E: ['걱정과 감정을 더 크게 느끼는 편이에요', '걱정과 감정에 덜 흔들리는 편이에요'],
+  X: ['사람 앞에 더 나서는 편이에요', '혼자 충전하는 시간이 더 필요한 편이에요'],
+  A: ['갈등에서 더 맞춰 주는 편이에요', '갈등에서 자기 입장을 더 분명히 말하는 편이에요'],
+  C: ['더 계획적이고 꼼꼼하게 움직이는 편이에요', '계획보다 흐름을 타며 움직이는 편이에요'],
+  O: ['새로운 생각과 경험에 더 끌리는 편이에요', '익숙하고 검증된 방식을 더 믿는 편이에요'],
+}
+const DIFF_EN: Record<HexacoFactor, [string, string]> = {
+  H: ['puts more weight on principle and honesty', 'adapts more flexibly to the situation at hand'],
+  E: ['feels worry and emotion more strongly', 'is less shaken by worry and emotion'],
+  X: ['steps forward in front of people more readily', 'needs more time alone to recharge'],
+  A: ['accommodates others more in a conflict', 'states their own position more firmly in a conflict'],
+  C: ['moves in a more planned, careful way', 'goes with the flow more than with a plan'],
+  O: ['is drawn more to new ideas and experiences', 'trusts familiar, proven ways more'],
+}
 
 const KO = {
   // 검색 결과에 보이는 제목 / 공유 미리보기에 보이는 제목
@@ -31,7 +50,8 @@ const KO = {
   tipsTitle: '성장 팁',
   similarTitle: '닮은 원형과의 차이',
   similarIntro: '성격 요인의 조합이 가까운 원형이에요.',
-  differs: (other: string, self: string, factor: string, higher: boolean) => `${w(other, '은/는')} ${self}보다 ${factor}이 더 ${higher ? '높아요' : '낮아요'}.`,
+  // 점수 높낮이("더 낮아요") 대신 행동 경향으로 — 정직·겸손 등이 사람의 서열처럼 읽히지 않게 (2026-11-26)
+  differs: (other: string, self: string, factor: HexacoFactor, higher: boolean) => `${w(other, '은/는')} ${self}보다 ${DIFF_KO[factor][higher ? 0 : 1]}.`,
   howTitle: '원형은 어떻게 정해지나요?',
   howBody: '48개의 질문으로 정직·겸손, 정서성, 외향성, 원만성, 성실성, 개방성 여섯 요인을 재고, 그 조합이 22가지 원형 가운데 어느 것에 가장 가까운지 계산해요. 같은 원형이라도 사람마다 점수는 달라서, 결과에서는 원형과 함께 내 점수에서 두드러진 요인도 알려드려요. 점수가 두 원형의 경계에 있으면 가까운 원형이 둘 이상일 수 있어요.',
   allTitle: '다른 원형도 궁금하다면',
@@ -58,7 +78,7 @@ const T: Record<Lang, typeof KO> = {
     tipsTitle: 'Growth tips',
     similarTitle: 'How it differs from similar archetypes',
     similarIntro: 'Archetypes with a close mix of personality factors.',
-    differs: (other: string, self: string, factor: string, higher: boolean) => `${other} is ${higher ? 'higher' : 'lower'} in ${factor} than ${mid(self)}.`,
+    differs: (other: string, self: string, factor: HexacoFactor, higher: boolean) => `Compared with ${mid(self)}, ${mid(other)} ${DIFF_EN[factor][higher ? 0 : 1]}.`,
     howTitle: 'How is an archetype decided?',
     howBody: 'Forty-eight questions measure six factors — Honesty-Humility, Emotionality, Extraversion, Agreeableness, Conscientiousness, and Openness — and we calculate which of the 22 archetypes your combination is closest to. Two people with the same archetype still have different scores, so your result also shows the factors that stand out in your own scores. If your scores sit between two archetypes, more than one can be a close match.',
     allTitle: 'Curious about the others?',
@@ -198,7 +218,7 @@ export default function SharedArchetype({ lang, id }: { lang: Lang; id: string }
                     <img src={`/archetypes/t/${s.id}.webp`} alt="" loading="lazy" style={{ width: 64, aspectRatio: '3 / 4', objectFit: 'cover', objectPosition: 'center top', borderRadius: 8, display: 'block' }} />
                     <span>
                       <span style={{ display: 'block', fontFamily: SERIF, fontSize: 16, fontWeight: 700, color: TEXT }}>{o.name}</span>
-                      <span style={{ display: 'block', fontSize: 13.5, color: MUTED, lineHeight: 1.6, marginTop: 3 }}>{t.differs(o.name, d.name, personalize.factorLabel[s.factor], s.otherHigher)}</span>
+                      <span style={{ display: 'block', fontSize: 13.5, color: MUTED, lineHeight: 1.6, marginTop: 3 }}>{t.differs(o.name, d.name, s.factor, s.otherHigher)}</span>
                     </span>
                   </Link>
                 </li>

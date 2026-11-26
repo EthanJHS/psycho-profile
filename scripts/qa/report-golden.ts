@@ -11,7 +11,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
-import { QUESTIONS, scoreHexaco } from '../../lib/scoring-hexaco'
+import { QUESTIONS, ARCHETYPES, scoreHexaco } from '../../lib/scoring-hexaco'
 import { personalizeResult, isLowSignal } from '../../lib/personalize-result'
 import { PERSONALIZE_KO } from '../../lib/personalize-text-ko'
 import { PERSONALIZE_EN } from '../../lib/en/personalize-text'
@@ -181,6 +181,73 @@ test('L-5 직장인 묶음: 초점이 "회복 먼저"면 같은 리포트에 전
 test('V-1 중간 점수(외향성·원만성 3.0)를 성향으로 단정하지 않음', () => {
   assert.ok(!t('jobseeker', 'do', {}).includes('차분한 인상을 주는 편'), '취준생 면접')
   assert.ok(!t('worker', 'do', { track: '팀을 이끄는 관리자' }).includes('소모가 클 수 있어요'), '직장인 관리자 트랙')
+})
+
+// ── 향상 단품 초점 (2026-11-26 GPT 만족도 검토 반영) ─────────────────────────
+// 로드맵 장의 부제 "이번 리포트의 초점: ○○." 와 로드맵 양식 제목으로 확인
+const roadmapOf = (rep: CareerReport) => rep.chapters.find(c => c.title === '성장 로드맵')
+const focusLabel = (rep: CareerReport) => roadmapOf(rep)?.sub?.match(/초점: (.+?)\./)?.[1]
+const formTitle = (rep: CareerReport) => (roadmapOf(rep)?.blocks.find(b => b.type === 'form') as { title?: string } | undefined)?.title
+const rep1 = (stage: Stage, plan: Plan, over: Ans) => report(stage, plan, { ...baseAnswers(stage, plan), ...over }, freeAll(3)).rep
+test('향상 단품 초점: 응답에 맞는 초점·양식이 켜지고, 요약이 가리키는 양식이 로드맵에 있음', () => {
+  const cases: [string, Stage, Ans, string, string][] = [
+    ['직장인 관리자 트랙', 'worker', { track: '팀을 이끄는 관리자' }, '리드 역할 작게 해 보기', '리드 경험 기록'],
+    ['직장인 전문가 트랙', 'worker', { track: '지금 직무의 깊은 전문가' }, '전문 과제 깊게 해 보기', '전문 과제 기록'],
+    ['직장인 미정 + 역할 욕구 보통', 'worker', { track: '아직 모르겠다', WD6: 3 }, '리드와 전문 과제 비교해 보기', '두 역할 비교표'],
+    ['대학생 팀 조율(CD3)·무임승차 부담(CD4) 모두 높음', 'college', { CD3: 5, CD4: 5 }, '팀 프로젝트 조율하기', '다음 팀플 역할표'],
+    ['취준생 가장 큰 병목이 면접 긴장', 'jobseeker', { JD5: 5 }, '면접 답변 다듬기', '모의 답변 다듬기'],
+  ]
+  for (const [name, stage, over, focus, form] of cases) {
+    const rep = rep1(stage, 'do', over)
+    assert.equal(focusLabel(rep), focus, `${name}: 초점`)
+    assert.equal(formTitle(rep), form, `${name}: 로드맵 양식`)
+    assert.equal(rep.summary.match(/「(.+?)」/)?.[1], form, `${name}: 요약이 가리키는 양식`)
+  }
+  // 켜지면 안 되는 경우
+  assert.notEqual(focusLabel(rep1('worker', 'do', { track: '아직 모르겠다', WD6: 1 })), '리드와 전문 과제 비교해 보기', '역할 욕구 낮음이면 비교 초점 아님')
+  assert.notEqual(focusLabel(rep1('college', 'do', { CD3: 5 })), '팀 프로젝트 조율하기', 'CD3만 높으면 팀플 초점 아님')
+  assert.notEqual(focusLabel(rep1('jobseeker', 'do', { JD5: 4, JD3: 5 })), '면접 답변 다듬기', '경험 고르기가 더 큰 병목이면 면접 초점 아님')
+})
+
+test('지친 정도가 높으면 관리자 트랙이어도 초점은 회복, 로드맵에 리드 시도 없음', () => {
+  const rep = rep1('worker', 'do', { track: '팀을 이끄는 관리자', WD1: 5, WD2: 5 })
+  assert.equal(focusLabel(rep), '회복 먼저')
+  assert.doesNotMatch(plain({ ...rep, summary: '', chapters: [roadmapOf(rep)!] }), /리드를 맡|이끌어 보/)
+})
+
+test('면접 초점이면 "면접" 장이 "서류" 장보다 앞', () => {
+  const ts = rep1('jobseeker', 'do', { JD5: 5 }).chapters.map(c => c.title)
+  const iv = ts.findIndex(x => x.startsWith('면접')), doc = ts.findIndex(x => x.startsWith('서류'))
+  assert.ok(iv >= 0 && doc >= 0 && iv < doc, ts.join(' | '))
+})
+
+// 추천 카드(picks)의 카드별 이유는 같은 흥미를 근거로 여러 카드에 붙을 수 있어 제외 — 행동·안내 문장의 중복만 본다
+test('한 리포트 안에서 같은 문장이 3번 이상 반복되지 않음 (요약·본문·로드맵 중복 제거, 추천 카드 이유 제외)', () => {
+  for (const stage of STAGES) for (const plan of PLANS) for (const p of personas(stage, plan)) {
+    const r = report(stage, plan, p.answers, p.free).rep
+    const noPicks = { ...r, chapters: r.chapters.map(c => ({ ...c, blocks: c.blocks.filter(b => b.type !== 'picks') })) }
+    const sentences = plain(noPicks).split(/(?<=[.?!요])\s+|\n/).map(x => x.trim()).filter(x => x.length > 25)
+    const cnt = new Map<string, number>()
+    for (const x of sentences) cnt.set(x, (cnt.get(x) ?? 0) + 1)
+    const over = [...cnt].filter(([, n]) => n >= 3)
+    assert.deepEqual(over, [], `${stage}/${plan}`)
+  }
+})
+
+test('원형 장면 장(시범): 투사·전사에만, 고등학생 제외, 관련 응답이 없으면 "응답만으로는 알 수 없어요"로 끝남', () => {
+  const ideal = (id: string) => { const a = ARCHETYPES.find(x => x.id === id)!.profile; return encodeHexacoAnswers(Object.fromEntries(QUESTIONS.map(q => { const p = a[q.factor]; const want = p > 0 ? 5 : p < 0 ? 1 : 3; return [q.id, q.reverse ? 6 - want : want] }))) as string }
+  const scene = (rep: CareerReport) => rep.chapters.find(c => c.title.includes('카드에서 이어지는 일 장면'))
+  for (const id of ['warrior', 'fighter']) {
+    for (const stage of ['college', 'jobseeker', 'worker'] as Stage[]) {
+      const rep = report(stage, 'find', baseAnswers(stage, 'find'), ideal(id)).rep
+      const ch = scene(rep)
+      assert.ok(ch, `${id} ${stage}: 장면 장 없음`)
+      // 탐색 단품은 확인 문장의 근거(발언 부담·역할 분담·일하는 방식)를 묻지 않으므로 단정 없이 끝나야 함
+      assert.match(JSON.stringify(ch!.blocks[ch!.blocks.length - 1]), /응답만으로는 알 수 없어요/, `${id} ${stage}`)
+    }
+    assert.equal(scene(report('high', 'find', baseAnswers('high', 'find'), ideal(id)).rep), undefined, `${id} 고등학생`)
+  }
+  for (const id of ['guardian', 'sage', 'cynic']) assert.equal(scene(report('worker', 'both', baseAnswers('worker', 'both'), ideal(id)).rep), undefined, id)
 })
 
 // 주간 제품 검토 2026-10-25 Q02: 추천을 보류했으면 지원 직무군 안내에서 순위를 말하지 않음

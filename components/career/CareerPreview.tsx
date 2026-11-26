@@ -4,7 +4,7 @@
 // 가짜 흐림 대신, 가상 인물의 실제 리포트 일부(lib/career/sample-excerpt.ts)를 그대로 보여 준다.
 // 원칙: 견본은 가상 인물이라고 바로 위에 밝히고, 아직 받지 않은 흥미·가치를 추정해 "내 결과"처럼 보이게 하지 않는다.
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Plan } from '@/lib/paid-v2/items'
 import { PRICES, formatWon } from '@/lib/career/pricing'
 import { STAGE_LABEL, PLAN_INFO, PRODUCT_COPY, COMMON_CHAPTERS, type SellableStage } from '@/lib/career/products'
@@ -27,23 +27,48 @@ export type CareerPreviewEvent =
   | { type: 'sample'; stage: SellableStage; plan: 'find' | 'do' }
   | { type: 'cta'; stage: SellableStage; plan: Plan }
 
+// 무료 검사 전에 판매 페이지에서 고른 상품 — 검사를 마친 뒤 그 상품으로 돌아갈 수 있게 이 탭에 기억 (2026-11-26)
+const PICK_KEY = 'pp_career_pick'
+export function saveCareerPick(stage: SellableStage, plan: Plan) {
+  try { sessionStorage.setItem(PICK_KEY, `${stage}-${plan}`) } catch { /* 저장 못 해도 진행 */ }
+}
+export function parseCareerPick(raw: string | null): { stage: SellableStage; plan: Plan } | null {
+  const [s, p] = (raw ?? '').split('-')
+  return STAGES.includes(s as SellableStage) && PLANS.includes(p as Plan) ? { stage: s as SellableStage, plan: p as Plan } : null
+}
+export function readCareerPick() {
+  try { return parseCareerPick(sessionStorage.getItem(PICK_KEY)) } catch { return null }
+}
+const noSubscribe = () => () => {}
+function useCareerPickRaw(): string | null {
+  return useSyncExternalStore(noSubscribe, () => { try { return sessionStorage.getItem(PICK_KEY) } catch { return null } }, () => null)
+}
+
 const chip = (on: boolean): React.CSSProperties => ({
   padding: '9px 12px', borderRadius: 999, fontSize: 13.5, cursor: 'pointer', lineHeight: 1.3,
   border: `1.5px solid ${on ? GOLD_BRIGHT : GOLD_SOFT}`, background: on ? 'rgba(200,160,48,0.14)' : 'transparent',
   color: on ? TEXT : MUTED, fontWeight: on ? 800 : 500,
 })
 
-export default function CareerPreview({ data, mode, onEvent, id = 'career-preview' }: {
+export default function CareerPreview({ data, mode, onEvent, id = 'career-preview', initialStage, initialPlan }: {
   data: CareerPreviewData
   mode: 'result' | 'home' | 'career'
   onEvent?: (e: CareerPreviewEvent) => void
   id?: string
+  initialStage?: SellableStage   // 판매 페이지 주소(?stage=&plan=)로 들어온 선택을 그대로 이어받음
+  initialPlan?: Plan
 }) {
   const [concern, setConcern] = useState<Concern | null>(null)
-  const [stage, setStage] = useState<SellableStage>('jobseeker')
-  const [plan, setPlan] = useState<Plan>('find')
+  const [stage, setStage] = useState<SellableStage>(initialStage ?? 'jobseeker')
+  const [plan, setPlan] = useState<Plan>(initialPlan ?? 'find')
+  const [expanded, setExpanded] = useState(false)
   const samplePlan: 'find' | 'do' = plan === 'do' ? 'do' : 'find'
   const excerpt = data.excerpts[`${stage}-${samplePlan}`]
+  // 무료 결과 화면: 검사 전에 고른 상품이 있으면 돌아가는 길을 맨 위에
+  const pick = parseCareerPick(useCareerPickRaw())
+  const returnPick = mode === 'result' ? pick : null
+  // "그냥 내 성격이 궁금했어요"를 고르면 진로 견본·가격은 접어 둔다 — 물어본 답에 맞게 화면을 바꿈
+  const collapsed = mode === 'result' && concern === 'curious' && !expanded
 
   // 견본이 처음 화면에 들어왔을 때 한 번만 기록
   const sampleRef = useRef<HTMLDivElement>(null)
@@ -61,7 +86,7 @@ export default function CareerPreview({ data, mode, onEvent, id = 'career-previe
     }, { threshold: 0.3 })
     io.observe(el)
     return () => io.disconnect()
-  }, [])
+  }, [collapsed])
 
   function pickConcern(c: Concern) {
     setConcern(c)
@@ -85,6 +110,17 @@ export default function CareerPreview({ data, mode, onEvent, id = 'career-previe
         </p>
       </div>
 
+      {returnPick && (
+        <div style={{ border: `1.5px solid ${GOLD_BRIGHT}`, borderRadius: 14, padding: '12px 14px', marginBottom: 18, background: 'rgba(200,160,48,0.1)' }}>
+          <p style={{ fontSize: 13, color: MUTED, marginBottom: 6 }}>검사 전에 고르신 리포트</p>
+          <Link href={`/career?stage=${returnPick.stage}&plan=${returnPick.plan}`}
+            onClick={() => onEvent?.({ type: 'cta', stage: returnPick.stage, plan: returnPick.plan })}
+            style={{ fontSize: 15, fontWeight: 800, color: GOLD_BRIGHT, textDecoration: 'none' }}>
+            {STAGE_LABEL[returnPick.stage]} · {PLAN_INFO[returnPick.plan].name} {formatWon(PRICES[returnPick.plan])} 이어서 보기 →
+          </Link>
+        </div>
+      )}
+
       {mode === 'result' && (
         <div style={{ marginBottom: 18 }}>
           <p style={{ fontSize: 13.5, color: TEXT, fontWeight: 700, marginBottom: 8 }}>지금 가장 궁금한 건 무엇인가요? <span style={{ fontWeight: 400, color: FAINT }}>(선택)</span></p>
@@ -95,11 +131,19 @@ export default function CareerPreview({ data, mode, onEvent, id = 'career-previe
           </div>
           {concern === 'curious' && (
             <p style={{ fontSize: 13.5, color: MUTED, lineHeight: 1.7, marginTop: 10 }}>
-              좋아요. 아래 &ldquo;내 결과 링크 복사&rdquo;로 결과를 저장하거나 친구와 비교해 보세요. 진로 리포트가 무엇을 주는지 궁금해지면 아래 견본을 봐 주세요.
+              좋아요. 아래 &ldquo;내 결과 링크 복사&rdquo;로 결과를 저장하거나 친구와 비교해 보세요.
             </p>
           )}
         </div>
       )}
+
+      {collapsed ? (
+        <div style={{ textAlign: 'center' }}>
+          <button type="button" onClick={() => setExpanded(true)} style={{ ...chip(false), padding: '10px 18px' }}>
+            진로 리포트도 둘러보기
+          </button>
+        </div>
+      ) : (<>
 
       {/* 시기 선택 — 선택 상태는 테두리·굵기로, 금색 채움은 주 버튼에만 */}
       <div role="tablist" aria-label="시기 선택" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 10 }}>
@@ -180,6 +224,7 @@ export default function CareerPreview({ data, mode, onEvent, id = 'career-previe
             : '결제 전에 범위와 환불 조건을 한 번 더 보여 드려요.'}
         </p>
       </div>
+      </>)}
     </section>
   )
 }

@@ -2,7 +2,7 @@
 // 골격: 성향(나는 이런 사람) → 상황(시기·목적 모듈) → 행동(탐색=선택, 향상=실행)
 // 원칙: 단정·진단 표현 금지 · 점수 근거를 함께 보여줌 · 불안을 자극하는 문구 금지
 
-import { scoreHexaco, type HexacoFactor } from '../scoring-hexaco'
+import { scoreHexaco, ARCHETYPES, type HexacoFactor } from '../scoring-hexaco'
 import { decodeHexacoAnswers } from '../hexaco-encoding'
 import { CLOSE_CALL_GAP } from '../personalize-result'
 import type { Riasec, WorkValue } from '../jobs-v2'
@@ -210,7 +210,6 @@ function stressText(key: string, stage: LifeStage): { title: string; body: strin
   }
   return T[key] ?? { title: '스트레스 반응이 두드러지지 않는 편', body: '스트레스가 쌓여도 한쪽으로 크게 치우친 반응은 보이지 않아요. 지금의 균형을 지켜 주는 습관을 알아 두면 힘든 시기에 도움이 돼요.', tip: '잘 버틴 날에 무엇을 했는지 짧게 기록해 두세요.' }
 }
-const STRESS_LEAN: Record<string, string> = { overwork: '더 매달리는 쪽', withdraw: '일단 피하고 싶어지는 쪽', outburst: '감정이 겉으로 드러나는 쪽', rumination: '곱씹는 쪽' }
 const STRESS_SHORT: Record<string, string> = { overwork: '더 매달리기', withdraw: '피하기', outburst: '감정 드러내기', rumination: '곱씹기' }
 // "유형"으로 부르는 기준: 그 반응 문항 평균이 "그렇다"(3.5) 이상
 const STRESS_TYPE_MIN = 3.5
@@ -269,7 +268,9 @@ function styleChapter(s: CareerScores, sub: string): Chapter {
   else blocks.push({ type: 'text', text: '"그렇다" 이상으로 뚜렷하게 답한 방식이 없어요. 상황에 따라 방식을 바꾸는 편일 수도 있고, 아직 나에게 맞는 방식을 확인해 볼 기회가 적었을 수도 있어요. 어떤 방식이 가장 잘 맞았는지 기록해 두면 선명해져요.' })
   if (hi(st.planning) && hi(st.improvising)) blocks.push({ type: 'callout', tone: 'gold', text: '성실성이 높으면서도, 계획 없이 부딪히며 길을 찾는 것도 편하다고 답했어요. 큰 흐름은 꾸준함으로, 세부는 순발력으로 가져가는 방식이 맞을 수 있어요.' })
   if (lo(st.strengthUse)) blocks.push({ type: 'callout', tone: 'plain', text: '지금은 잘하는 것을 발휘할 기회가 적다고 느끼고 있어요. 강점을 쓸 수 있는 역할을 하나 만들어 보고, 그 전과 후에 일이 어떻게 느껴지는지 비교해 보세요.' })
-  if (lo(st.strengthClarity)) blocks.push({ type: 'callout', tone: 'plain', text: '내 강점을 구체적으로 말하기 어려운 편이에요. 아래 성장 로드맵의 강점 후보 중 하나를 골라, 그 모습이 실제로 드러났던 경험 한 가지와 이어서 문장으로 만들어 보세요.' })
+  // 취준생 향상은 강점 후보를 로드맵이 아니라 "서류" 장에서 보여 줌
+  const strengthWhere = s.stage === 'jobseeker' && s.plan !== 'find' ? '아래 「서류: 나를 보여주는 법」의 자기소개서 강점 후보' : '아래 성장 로드맵의 강점 후보'
+  if (lo(st.strengthClarity)) blocks.push({ type: 'callout', tone: 'plain', text: `내 강점을 구체적으로 말하기 어려운 편이에요. ${strengthWhere} 중 하나를 골라, 그 모습이 실제로 드러났던 경험 한 가지와 이어서 문장으로 만들어 보세요.` })
   const tips = highs.map(k => STYLE_HIGH[k].tip).slice(0, 3)
   if (tips.length) blocks.push({ type: 'list', title: '나에게 맞는 방법', items: tips })
   return { title: '나의 일하는 방식', sub, blocks }
@@ -442,14 +443,9 @@ function stressChapter(s: CareerScores, stage: LifeStage): Chapter {
     const t = stressText(strongKinds[0], stage)
     blocks.push({ type: 'callout', tone: 'plain', title: t.title, text: t.body }, { type: 'callout', tone: 'gold', title: '작은 실천', text: t.tip })
   } else {
-    const leanTop = kinds.filter(k => st.dims[k] === st.dims[kinds[0]])
-    const allSame = kinds.length > 1 && leanTop.length === kinds.length
-    const lean = allSame ? ` 네 반응이 모두 ${f1(st.dims[kinds[0]])}점으로 같아, 어느 반응이 더 두드러지는지는 구분되지 않아요.`
-      : kinds.length && st.dims[kinds[0]] >= 3
-      ? leanTop.length > 1 ? ` 굳이 꼽자면 ${leanTop.map(k => STRESS_LEAN[k]).join('과 ')}이 같은 점수로 조금 더 높아요(${f1(st.dims[kinds[0]])}).` : ` 굳이 꼽자면 ${STRESS_LEAN[kinds[0]]}이 조금 더 높아요(${f1(st.dims[kinds[0]])}).`
-      : ''
+    // 기준 아래의 작은 차이로 순위를 매기지 않음 (2026-11-26 — "굳이 꼽자면 3.0" 같은 문장은 근거가 약함)
     blocks.push(
-      { type: 'callout', tone: 'plain', title: '뚜렷한 스트레스 반응은 드러나지 않았어요', text: `더 매달리기, 피하기, 감정 드러내기, 곱씹기 중 "그렇다" 이상으로 답한 반응이 없어요.${lean} 반응이 고정적이라는 뜻은 아니니, 힘든 시기에 실제로 어떻게 했는지 한 번 기록해 보세요.` },
+      { type: 'callout', tone: 'plain', title: '뚜렷한 스트레스 반응은 드러나지 않았어요', text: '더 매달리기, 피하기, 감정 드러내기, 곱씹기 중 "그렇다" 이상으로 답한 반응이 없어서, 이번 응답에서는 두드러진 반응을 가리기 어려워요. 반응이 고정적이라는 뜻은 아니니, 힘든 시기에 실제로 어떻게 했는지 한 번 기록해 보세요.' },
       { type: 'callout', tone: 'gold', title: '작은 실천', text: '잘 버틴 날에 무엇을 했는지 짧게 기록해 두세요. 나에게 맞는 회복 방법이 보여요.' },
     )
   }
@@ -670,6 +666,18 @@ function avoidBlock(s: CareerScores): Block[] {
 }
 
 // ── 향상: 시기별 실행 챕터 ──
+// 취준생 지원 준비의 병목 — 크게 답한 순서. 같은 크기면 이 배열 순서(면접 긴장이 먼저)
+function jobseekerBottlenecks(d: Record<string, number>): { key: string; sev: number; label: string; tip: string }[] {
+  return [
+    { key: 'interviewNerves', on: hi(d.interviewNerves), sev: d.interviewNerves ?? 0, label: '면접 긴장', tip: '예상 면접 질문 10개를 소리 내어 답하며 녹화하고, 가장 막힌 답 하나만 다시 다듬어 보세요' },
+    { key: 'rejectionRecovery', on: hi(d.rejectionRecovery), sev: d.rejectionRecovery ?? 0, label: '불합격 뒤 회복', tip: '최근 불합격 하나에서 "배운 점 하나"만 적고, 다음 지원 일정을 바로 달력에 넣어 보세요' },
+    { key: 'storyGap', on: hi(d.storyGap), sev: d.storyGap ?? 0, label: '내세울 경험 고르기', tip: '지난 경험 10개를 적고, 그중 관심 분야나 지원 직무와 이어지는 경험 두 개를 골라 보세요' },
+    { key: 'tailoring', on: lo(d.tailoring), sev: 6 - (d.tailoring ?? 3), label: '지원처별 맞춤화 부족', tip: '다음 지원 공고의 "주요 업무" 세 가지를 내 경험과 한 문장씩 연결해 보세요' },
+    { key: 'feedbackSeeking', on: lo(d.feedbackSeeking), sev: 6 - (d.feedbackSeeking ?? 3), label: '외부 피드백 부족', tip: '자기소개서나 면접 답변 하나를 다른 사람 한 명에게 보여 주고 의견을 받아 보세요' },
+    { key: 'efficacy', on: lo(d.efficacy), sev: 6 - (d.efficacy ?? 3), label: '합격 자신감 부족', tip: '목표 한 곳보다, 이번 달에 서류 통과나 인턴처럼 작은 합격 하나를 목표로 정해 보세요' },
+  ].filter(b => b.on).sort((a, b) => b.sev - a.sev).map(({ key, sev, label, tip }) => ({ key, sev, label, tip }))
+}
+
 function doChapters(s: CareerScores, stage: LifeStage, focus: Focus): { chapters: Chapter[]; tips: string[] } {
   const d = s.modules.do?.dims ?? {}
   const c = s.modules.do?.choices ?? {}
@@ -751,14 +759,7 @@ function doChapters(s: CareerScores, stage: LifeStage, focus: Focus): { chapters
     if (hi(d.storytelling) && !docGap && (hi(d.interviewNerves) || hi(d.rejectionRecovery))) doc.push({ type: 'text', text: '경험을 풀어내는 데 자신이 있고 서류에서 크게 막힌 점도 없다고 답했어요. 반면 면접이나 불합격 뒤 회복은 어렵다고 답해서, 시간을 그쪽에 더 쓰는 게 효율적일 수 있어요.' })
     else if (hi(d.storytelling)) doc.push({ type: 'text', text: `경험을 강점으로 풀어내는 데는 자신이 있다고 답했어요.${docGap ? ' 다만 위에서 짚은 서류 과제는 서술 실력과 별개라서, 그 부분은 따로 챙겨야 해요.' : ''}` })
     // 이번 주 행동은 가장 크게 답한 병목에서 고르고, 왜 그것부터인지 밝힘
-    const bottleneck: { on: boolean; sev: number; label: string; tip: string }[] = [
-      { on: hi(d.interviewNerves), sev: d.interviewNerves ?? 0, label: '면접 긴장', tip: '예상 면접 질문 10개를 소리 내어 답하며 녹화하고, 가장 막힌 답 하나만 다시 다듬어 보세요' },
-      { on: hi(d.rejectionRecovery), sev: d.rejectionRecovery ?? 0, label: '불합격 뒤 회복', tip: '최근 불합격 하나에서 "배운 점 하나"만 적고, 다음 지원 일정을 바로 달력에 넣어 보세요' },
-      { on: hi(d.storyGap), sev: d.storyGap ?? 0, label: '내세울 경험 고르기', tip: '지난 경험 10개를 적고, 그중 관심 분야나 지원 직무와 이어지는 경험 두 개를 골라 보세요' },
-      { on: lo(d.tailoring), sev: 6 - (d.tailoring ?? 3), label: '지원처별 맞춤화 부족', tip: '다음 지원 공고의 "주요 업무" 세 가지를 내 경험과 한 문장씩 연결해 보세요' },
-      { on: lo(d.feedbackSeeking), sev: 6 - (d.feedbackSeeking ?? 3), label: '외부 피드백 부족', tip: '자기소개서나 면접 답변 하나를 다른 사람 한 명에게 보여 주고 의견을 받아 보세요' },
-      { on: lo(d.efficacy), sev: 6 - (d.efficacy ?? 3), label: '합격 자신감 부족', tip: '목표 한 곳보다, 이번 달에 서류 통과나 인턴처럼 작은 합격 하나를 목표로 정해 보세요' },
-    ].filter(b => b.on).sort((a, b) => b.sev - a.sev)
+    const bottleneck = jobseekerBottlenecks(d)
     if (bottleneck.length >= 2) {
       const sameTop = bottleneck.filter(b => b.sev === bottleneck[0].sev)
       doc.push({ type: 'list', title: '지원 준비에서 어렵다고 답한 것 (숫자가 클수록 어렵다고 답한 정도)', items: bottleneck.map(b => `${b.label}(${f1(b.sev)}): ${b.tip}`) })
@@ -767,7 +768,7 @@ function doChapters(s: CareerScores, stage: LifeStage, focus: Focus): { chapters
     const tg = Array.isArray(c.targetGroup) && c.targetGroup.length ? (c.targetGroup as string[]).join(', ') : null
     if (tg) doc.push({ type: 'text', text: `지원하려는 직무군으로 ${w(tg, '을/를')} 골랐어요. 아래 양식은 ${tg} 직무 공고를 기준으로 채워 보세요. 같은 직무군 안에서도 회사마다 요건이 달라서, 공고 문장을 그대로 옮겨 적는 게 정확해요.` })
     doc.push({ type: 'form', title: '지원 요건과 내 경험 연결하기', fields: ['지원 요건 (공고 문장 그대로)', '관련 경험', '그때 내가 한 행동', '결과·증거', '부족한 점', '다음에 고칠 것'], rows: 3, note: `${focus === 'explore' || focus === 'narrow' ? '이미 지원 중이거나 지원할 직무가 정해진 뒤에 채우세요. 지금은 로드맵의 기록 하나만 채워도 충분해요. ' : ''}${tg ? `지원하려는 ${tg} 직무 공고 하나를 골라 요건 세 줄만 먼저 채워 보세요.` : '공고 하나를 골라 요건 세 줄만 먼저 채워 보세요.'}` })
-    chapters.push({ title: '서류: 나를 보여주는 법', blocks: doc })
+    const docChapter: Chapter = { title: '서류: 나를 보여주는 법', blocks: doc }
     tips.push(bottleneck[0]?.tip ?? '관심 가는 직무 공고 세 개를 골라, 내 경험으로 채워지는 요건과 비는 요건을 표로 나눠 보세요')
 
     const iv: Block[] = []
@@ -779,7 +780,9 @@ function doChapters(s: CareerScores, stage: LifeStage, focus: Focus): { chapters
     if (hi(d.rejectionRecovery)) iv.push({ type: 'callout', tone: 'plain', text: '불합격 뒤 회복이 오래 걸리는 편이에요. 결과가 나오면 "배운 점 하나"만 적고 다음 지원 일정을 바로 잡아 두세요. 다음 행동이 정해져 있으면 곱씹는 시간이 줄어요.' })
     if (lo(d.feedbackSeeking)) iv.push({ type: 'text', text: '혼자 준비하는 편이에요. 서류나 면접을 한 번이라도 다른 사람에게 보여주면 혼자서는 안 보이던 점이 보여요.' })
     if (lo(d.efficacy)) iv.push({ type: 'text', text: '합격할 수 있다는 확신이 적은 상태예요. 목표 한 곳보다, 작은 합격(서류 통과, 인턴) 하나를 먼저 목표로 잡아 보세요.' })
-    chapters.push({ title: '면접과 결과 다루기', blocks: iv })
+    // 면접 긴장이 가장 큰 병목이면 면접 장을 먼저 — 가장 큰 고민부터 읽게 (2026-11-26)
+    const ivChapter: Chapter = { title: '면접과 결과 다루기', blocks: iv }
+    chapters.push(...(focus === 'interview' ? [ivChapter, docChapter] : [docChapter, ivChapter]))
   }
 
   if (stage === 'worker') {
@@ -832,7 +835,12 @@ function doChapters(s: CareerScores, stage: LifeStage, focus: Focus): { chapters
         if (lo(d.peerSupport)) t += ' 또 동료와 도움을 주고받기가 편하지 않다고 답했어요. 관리자의 일은 상당 부분이 위임과 지원이라, 후배 한 명의 일을 돕는 작은 과제부터 해 보세요.'
       } else if (track === '아직 모르겠다') t = dir === '한 분야의 깊은 전문가'
         ? '당장의 트랙은 모르겠다고 했지만, 5년 뒤에는 전문가를 원한다고 답했어요. 리드 경험과 비교하기보다, 지금 직무에서 깊게 해 보고 싶은 과제 하나를 먼저 골라 보세요.'
+        : focus === 'roleCompare'
+        ? '관리자와 전문가 중 어느 길이 더 맞을지는 응답만으로는 알 수 없어요. 작은 리드 경험과 깊이 파는 과제를 하나씩 짧게 해 보고 비교하는 게 가장 빠른 확인이에요.'
         : '아직 방향을 정하지 못했다면, 1년 동안 작은 리드 경험과 깊이 있는 전문 과제를 하나씩 해보고 어느 쪽이 더 즐거웠는지 비교해 보세요.'
+      // 트랙이 이번 리포트의 초점이면, 본문에서 로드맵의 기록표로 이어 줌
+      const formTitle = FOCUS_FORM[focus]?.title
+      if (t && formTitle && (focus === 'roleCompare' || focus === 'leadTry' || focus === 'expertDeepen')) t += ` 아래 성장 로드맵의 「${formTitle}」에 기록해 보세요.`
     }
     if (t) perf.push({ type: 'callout', tone: 'plain', title: `커리어 트랙: ${track}`, text: t })
     chapters.unshift({ title: '지금 자리에서의 성과', blocks: perf })   // 직장 관계·번아웃 장보다 앞에
@@ -852,11 +860,16 @@ const TITLE: Record<LifeStage, Record<Goal, string>> = {
 
 // ── 이번 리포트의 초점 — 요약·진단·로드맵이 모두 같은 결정을 향하게 하는 기준 ──
 // 추천 1위 직무가 사용자의 현재 목표(유지·회복 등)를 대신해 행동 계획을 정하지 않도록, 초점을 먼저 정하고 행동은 초점에서 고른다
+// 향상 상품의 초점(2026-11-26): 구매자가 고른 가장 큰 고민(트랙·팀플·면접)이 첫 줄·본문·마지막 양식까지 이어지게
 type Focus = 'recover' | 'stay' | 'environment' | 'diagnose' | 'switch' | 'independent' | 'verify' | 'compare' | 'narrow' | 'explore' | 'improve'
+  | 'roleCompare' | 'leadTry' | 'expertDeepen' | 'teamwork' | 'interview'
 const FOCUS_LABEL: Record<Focus, string> = {
   recover: '회복 먼저', stay: '지금 자리에서 다지기', environment: '같은 일, 맞는 환경 찾기', diagnose: '맞지 않는 원인 나눠 보기', switch: '직무 전환 검토', independent: '독립 준비',
   verify: '정한 방향 점검하기', compare: '후보 비교하기', narrow: '관심 분야 좁히기', explore: '직접 해 보며 범위 찾기', improve: '지금 하는 일 더 잘하기',
+  roleCompare: '리드와 전문 과제 비교해 보기', leadTry: '리드 역할 작게 해 보기', expertDeepen: '전문 과제 깊게 해 보기', teamwork: '팀 프로젝트 조율하기', interview: '면접 답변 다듬기',
 }
+// 이 초점들은 향상 행동 자체가 초점이라, 로드맵에 "함께 해 볼 것"을 따로 붙이지 않음 (같은 행동 반복 방지)
+const DO_FOCUS = new Set<Focus>(['improve', 'roleCompare', 'leadTry', 'expertDeepen', 'interview'])
 const STUDENT_FOCUS: Record<string, Focus> = {
   '거의 정했다': 'verify', '두세 가지 사이에서 고민 중이다': 'compare', '두세 개 사이에서 고민 중이다': 'compare',
   '관심 분야는 있지만 구체적이지 않다': 'narrow', '관심 분야만 있다': 'narrow', '아직 막막하다': 'explore',
@@ -869,10 +882,22 @@ function focusFor(s: CareerScores, workerDiag?: WorkerDiag): Focus {
       if (s.modules.find?.choices?.direction === '내 일을 하는 독립·창업') return 'independent'
       return workerDiag === 'misfit' ? 'switch' : workerDiag === 'feltMisfit' ? 'diagnose' : workerDiag
     }
+    // 향상 단품: 고른 커리어 트랙을 초점으로
+    const track = s.modules.do?.choices?.track
+    if (track === '팀을 이끄는 관리자') return 'leadTry'
+    if (track === '지금 직무의 깊은 전문가') return 'expertDeepen'
+    if (track === '아직 모르겠다' && !lo(s.modules.do?.dims.roleAppetite)) return 'roleCompare'
     return 'improve'
   }
   const state = s.modules.find?.choices?.decision
-  const f = typeof state === 'string' && STUDENT_FOCUS[state] ? STUDENT_FOCUS[state] : s.modules.find ? 'narrow' : 'improve'
+  let f: Focus = typeof state === 'string' && STUDENT_FOCUS[state] ? STUDENT_FOCUS[state] : s.modules.find ? 'narrow' : 'improve'
+  if (f === 'improve') {
+    const dd = s.modules.do?.dims ?? {}
+    // 대학생: 팀에서 조율을 맡고(CD3) 무임승차에 부담이 큰(CD4) 경우 — 공부법보다 팀플 조율이 먼저
+    if (s.stage === 'college' && hi(dd.teamLead) && hi(dd.teamFriction)) f = 'teamwork'
+    // 취준생: 가장 크게 답한 병목이 면접 긴장이면 면접 연습이 초점
+    if (s.stage === 'jobseeker' && jobseekerBottlenecks(dd)[0]?.key === 'interviewNerves') f = 'interview'
+  }
   // 좁힐 관심 분야가 있다고 했어도, 뚜렷한 흥미가 하나도 없으면 후보를 좁히기보다 직접 해 보는 단계로
   if (f === 'narrow' && s.interest && !strongTypes(s).length) return 'explore'
   return f
@@ -942,6 +967,33 @@ function roadmapSteps(s: CareerScores, focus: Focus, findActions: string[], doTi
       add('이번 달', '서로 다른 분야의 짧은 과제 두 개(온라인 강의 1주차, 하루 체험, 작은 과제 등)를 해 보고, 해 본 뒤의 끌림과 피로를 기록하세요')
       add('3개월 안', '다시 하고 싶은 쪽이 있으면 하나 더 깊게 해 보고, 둘 다 아니었다면 다른 분야로 범위를 넓혀 보세요')
       break
+    case 'roleCompare':
+      add('이번 주', '2주 안에 해 볼 두 가지를 정해 일정에 넣으세요. 하나는 짧은 회의나 작은 일 하나를 이끌어 보는 것, 하나는 혼자 깊게 파고들 과제 하나예요')
+      add('이번 달', '두 경험을 마친 뒤 아래 비교표를 채우고, 다시 맡고 싶은 쪽과 그 이유를 한 줄로 적어 보세요')
+      add('3개월 안', '더 끌린 쪽의 과제를 한 번 더 맡아 보고, 계속하려면 필요한 지원(시간·권한·교육)을 상사와 이야기해 보세요')
+      break
+    case 'leadTry':
+      add('이번 주', '작은 프로젝트나 정기 회의 하나를 이끌어 볼 수 있는지 상사에게 물어보세요')
+      add('이번 달', '맡아 본 뒤 아래 기록을 채우고, 사람을 조율하는 일에서 힘이 났는지 소모됐는지 적어 보세요')
+      add('3개월 안', '기록을 보고 관리자 트랙을 계속 원하는지 다시 정하고, 원한다면 다음에 맡을 범위를 상사와 정하세요')
+      break
+    case 'expertDeepen':
+      add('이번 주', '지금 직무에서 깊게 파고들 문제 하나를 정하고, 그 일에 쓸 방해받지 않는 시간을 일정에 먼저 넣어 두세요')
+      add('이번 달', '그 문제를 푼 과정과 결과를 아래 기록에 남기고, 팀에 한 번 공유해 보세요')
+      add('3개월 안', '공유한 반응과 내 만족도를 보고, 다음에 깊게 팔 문제를 하나 더 정하세요')
+      break
+    case 'teamwork':
+      add('이번 주', '다음 팀 프로젝트 첫 회의에서 누가 무엇을 언제까지 맡을지와 중간 확인 날짜를 아래 역할표로 함께 정하세요')
+      add('이번 달', '중간 확인 날짜에 각자 진행 상황을 공유하고, 막힌 부분은 그 자리에서 다시 나눠 보세요')
+      add('3개월 안', '프로젝트가 끝나면 내가 무엇을 조율했는지 세 줄로 남겨 두세요. 자기소개서나 면접에서 쓸 근거가 돼요')
+      break
+    case 'interview':
+      add('이번 주', doTips[0])
+      add('이번 달', '녹화한 답 중 가장 막힌 질문 하나를 아래 표로 다시 쓰고, 다른 사람 한 명에게 들려주세요')
+      add('3개월 안', hi(wd.rejectionRecovery)
+        ? '면접을 볼 때마다 막힌 질문을 표에 더하세요. 결과가 나오면 "배운 점 하나"만 적고 다음 지원 일정을 바로 잡아 두세요'
+        : '면접을 볼 때마다 막힌 질문을 표에 더하고, 같은 질문에서 덜 막히는지 확인하세요')
+      break
     case 'improve':
       add('이번 주', doTips[0])
       add('이번 달', '이번 주에 시작한 방법을 2주 해 본 뒤, 아래 기록으로 계속할지 바꿀지 정하세요')
@@ -978,24 +1030,80 @@ const FOCUS_FORM: Partial<Record<Focus, { title: string; fields: string[]; note?
   compare: { title: '선택지 비교표', fields: ['선택지', '실제로 하는 일', '필요한 준비', '지금 내 준비', '해 본 뒤 끌림 (1~5)'], rows: 2 },
   narrow: { title: '후보 좁히기 표', fields: ['후보', '실제로 하는 일', '끌리는 점', '걸리는 점', '해 볼 작은 경험'], rows: 2 },
   explore: { title: '체험 기록', fields: ['해 본 활동', '다시 하고 싶은 정도 (1~5)', '피로 (1~5)', '다음 선택', '혼자/함께 중 편했던 쪽 (해당하면)'], rows: 2 },
+  roleCompare: { title: '두 역할 비교표', fields: ['역할 (작은 리드 / 깊은 과제)', '직접 한 일', '몰입이 끊긴 순간', '다시 맡고 싶은 정도 (1~5)', '계속하려면 필요한 지원'], rows: 2 },
+  leadTry: { title: '리드 경험 기록', fields: ['맡아 본 일', '조율한 사람·일', '힘이 난 순간', '소모된 순간', '계속 원하는 정도 (1~5)'] },
+  expertDeepen: { title: '전문 과제 기록', fields: ['파고든 문제', '쓴 시간', '알게 된 것', '공유한 곳과 반응', '다음에 팔 문제'] },
+  teamwork: { title: '다음 팀플 역할표', fields: ['이름', '맡은 일', '마감', '중간 확인 날짜', '공유 방법'], rows: 3 },
+  interview: { title: '모의 답변 다듬기', fields: ['막힌 질문', '실제로 한 말', '다음에 전할 근거 한 가지', '다시 답해 본 날', '덜 막혔는지 (예/아니요)'], rows: 2 },
 }
 
 // 원형 1·2위가 근접하면 요약에서도 둘 다 언급 (무료 결과의 근접 표시와 같은 기준)
-function archetypeLine(s: CareerScores, archetypeName: string): string {
+function closePartner(s: CareerScores, archetypeName: string): string | null {
   const code = (s as CareerScores & { freeResultCode?: string }).freeResultCode
   const ans = code ? decodeHexacoAnswers(code) : null
-  if (ans) {
-    const r = scoreHexaco(ans)
-    const pair = [r.primary.name, r.secondary.name]
-    const partner = pair.find(n => n !== archetypeName)
-    if (r.secondaryDistance - r.primaryDistance < CLOSE_CALL_GAP && pair.includes(archetypeName) && partner) return `${archetypeName} 원형에 가장 가깝고 ${w(partner, '과/와')}도 거의 같은 거리에 있는 당신은`
+  if (!ans) return null
+  const r = scoreHexaco(ans)
+  const pair = [r.primary.name, r.secondary.name]
+  const partner = pair.find(n => n !== archetypeName)
+  return r.secondaryDistance - r.primaryDistance < CLOSE_CALL_GAP && pair.includes(archetypeName) && partner ? partner : null
+}
+function archetypeLine(s: CareerScores, archetypeName: string): string {
+  const partner = closePartner(s, archetypeName)
+  return partner ? `${archetypeName} 원형에 가장 가깝고 ${w(partner, '과/와')}도 거의 같은 거리에 있는 당신은` : `${archetypeName} 원형에 가장 가까운 당신은`
+}
+
+// ── 원형 카드에서 이어지는 일 장면 (시범: 투사·전사, 2026-11-26) ──
+// 원칙: 장면은 원형 카드의 "예시"이고 이 사람의 사실로 단정하지 않는다. 확인 문장은 직접 물은 응답(발언 부담·역할 분담·협업·실행 방식)에서만 고른다.
+// 중간값이거나 묻지 않은 문항이면 문장을 붙이지 않고, 아무것도 없으면 "응답만으로는 알 수 없어요"로 끝낸다.
+const ARCHETYPE_SCENES: Record<string, { strong: string; friction: string }> = {
+  warrior: {
+    strong: '마감을 넘긴 팀의 자료를 이번 한 번만 받아 주자는 말이 나왔어요. 투사는 "다른 팀이 같은 사정으로 부탁해도 받아 줄 수 있을까요?" 하고 물어요. 사정이 생긴 팀은 누구나 이유를 설명하고 같은 기준으로 기회를 얻을 수 있게, 동료들과 예외를 두는 방법을 새로 정해요. 입을 연 덕분에 다음 사람이 덜 난처해질 때 보람을 느끼는 장면이에요.',
+    friction: '회의에서 담당자가 어제 합의한 순서를 바꾸자고 해요. 투사가 곧바로 "그럼 어제 정한 기준은 어떻게 되는 거예요?"라고 묻자, 동료는 사정을 말하기도 전에 추궁받는 기분이 들어요. 이럴 때는 "무슨 일이 있었는지 먼저 듣고 싶어요. 그다음에 이번에도 함께 쓸 기준을 정해 볼까요?" 하고 말을 건넬 수 있어요.',
+  },
+  fighter: {
+    strong: '시연을 앞두고 평소 잘되던 화면이 갑자기 멈췄어요. 전사는 "제가 마지막으로 되던 버전을 열어 볼게요. 방금 어디에서 멈췄는지 같이 짚어 주실래요?" 하고 나서요. 원인을 다 알기 전에도 동료와 당장 해 볼 일을 하나씩 맡아 움직일 수 있을 때 힘이 나는 장면이에요.',
+    friction: '일정이 밀리자 전사는 "되는 부분부터 먼저 내보내죠"라고 제안해요. 곁에 있던 동료는 기다리는 고객에게 변경 사항을 어떻게 설명할지부터 이야기하고 싶었어요. 먼저 움직이자는 말이 그 걱정을 건너뛴 것처럼 들릴 때는 "지금 손댈 수 있는 건 이 부분인데, 시작 전에 꼭 확인할 게 있을까요?" 하고 물어볼 수 있어요.',
+  },
+}
+function archetypeSceneChapter(s: CareerScores, archetypeName: string): Chapter | null {
+  const id = ARCHETYPES.find(a => a.name === archetypeName)?.id
+  const scene = id ? ARCHETYPE_SCENES[id] : undefined
+  if (!id || !scene) return null
+  const d = s.modules.do?.dims ?? {}
+  const st = s.style ?? {}
+  const mate = s.stage === 'worker' ? '동료' : '팀원'
+  const lines: string[] = []
+  if (id === 'warrior') {
+    if (s.stage === 'worker' && hi(d.voice)) lines.push('다만 회의에서 의견을 꺼내기는 어렵다고 했어요. 말하고 싶은 기준을 회의 전에 한 줄로 적어 두는 방식도 있어요.')
+    else if (s.stage === 'worker' && lo(d.voice)) lines.push('회의에서 의견을 말하는 데 큰 어려움은 없다고 했어요. 기준을 제안한 뒤 다른 사람의 사정도 한 번 들어 보세요.')
+    if (s.stage === 'college' && hi(d.teamLead) && hi(d.teamFriction)) lines.push('팀에서 일정을 자주 맡고, 분담한 일이 지켜지지 않을 때 부담이 크다고 했어요. 첫 회의에서 누가 언제까지 무엇을 공유할지 함께 적어 보세요.')
+  } else {
+    if (hi(st.improvising)) {
+      const both = hi(st.collab) && hi(st.ownership)
+      lines.push(`해 보면서 방법을 찾는 쪽이 잘 맞는다고 했어요.${both ? ` 처음에는 ${w(mate, '과/와')} 다음 행동을 정하고, 각자 맡은 부분을 한 번씩 시도해 보는 방식은 어떨까요?`
+        : hi(st.ownership) ? ` 먼저 움직일 때는 내가 맡을 범위를 ${mate}에게 한 줄로 알려 두세요.`
+        : hi(st.collab) ? ` 혼자 먼저 움직이기보다 ${w(mate, '과/와')} 첫 시도를 함께 정해 보세요.` : ''}`)
+    }
+    if (s.stage === 'worker' && lo(d.autonomy)) lines.push('업무 순서를 혼자 바꿀 여지는 작다고 했어요. 시작할 부분과 먼저 합의할 부분을 나눠 물어보세요.')
+    else if (s.stage === 'worker' && hi(d.autonomy) && hi(d.roleAppetite)) lines.push('바꿔 볼 여지가 있고 더 맡고 싶은 역할도 있다고 했어요. 다음 일을 제안할 때 동료가 확인할 시점도 함께 정해 보세요.')
   }
-  return `${archetypeName} 원형에 가장 가까운 당신은`
+  const partner = closePartner(s, archetypeName)
+  const blocks: Block[] = [
+    { type: 'note', text: partner
+      ? `${w(partner, '과/와')}도 거의 같은 거리라, 두 카드에서 닮은 장면이 있을 수 있어요. 아래는 ${archetypeName} 카드의 예시 장면이에요. 내 이야기라고 단정하지 말고, 비슷한 순간이 있었는지 떠올려 보는 용도로 읽어 주세요.`
+      : `아래는 ${archetypeName} 카드의 예시 장면이에요. 내 이야기라고 단정하지 말고, 비슷한 순간이 있었는지 떠올려 보는 용도로 읽어 주세요.` },
+    { type: 'callout', tone: 'plain', title: '힘이 나는 장면', text: scene.strong },
+    { type: 'callout', tone: 'plain', title: '부딪히는 장면', text: scene.friction },
+  ]
+  blocks.push(lines.length
+    ? { type: 'list', title: '내 응답에서 이어지는 것', items: lines }
+    : { type: 'note', text: '이 장면에서 실제로 어떻게 행동할지는 응답만으로는 알 수 없어요.' })
+  return { title: `${archetypeName} 카드에서 이어지는 일 장면`, sub: '원형 카드의 장면과 내 응답을 나란히', blocks }
 }
 const RELATED_GROUP: Record<string, string> = { 'data-eng': '데이터', 'ml-eng': '데이터' }
 
 // 발급한 리포트에 함께 저장하는 문장 엔진 버전 — 문구·규칙을 바꾸면 올린다 (이미 발급된 리포트는 저장본 그대로)
-export const REPORT_VERSION = 'report-2026-10-25'
+export const REPORT_VERSION = 'report-2026-11-26'
 
 export function buildCareerReport(s: CareerScores, archetypeName: string): CareerReport {
   const stage = s.stage
@@ -1070,6 +1178,8 @@ export function buildCareerReport(s: CareerScores, archetypeName: string): Caree
     chapters.push(...dc.chapters)
     doTips = dc.tips
   }
+  const scene = stage === 'high' ? null : archetypeSceneChapter(s, archetypeName)
+  if (scene) chapters.push(scene)
   chapters.push(relationshipChapter(s, stage), stressChapter(s, stage))
 
   // 성장 로드맵 — 초점에서 행동을 고름 (고등학생은 기존 학과 탐색 흐름 유지)
@@ -1081,7 +1191,10 @@ export function buildCareerReport(s: CareerScores, archetypeName: string): Caree
       ].filter(x => x.what)
     : roadmapSteps(s, focus, findActions, doTips, candidates, noBasis)
   const strs = strengths(s.hexaco)
-  const roadmap: Block[] = strs.length
+  // 취준생 향상은 같은 강점 후보를 "서류" 장에서 이미 보여 주므로 로드맵에서 다시 나열하지 않음
+  const strengthsShown = stage === 'jobseeker' && goals.includes('do')
+  const roadmap: Block[] = strengthsShown ? []
+    : strs.length
     ? [{ type: 'tags', title: '성향에서 보이는 강점 후보', items: strs }, { type: 'note', text: '성향 점수에서 보이는 경향이에요. 실제 경험에서 드러났던 것만 내 강점으로 쓰세요.' }]
     : [{ type: 'note', text: NO_STRENGTH_TEXT }]
   roadmap.push({ type: 'steps', items: steps })
@@ -1092,10 +1205,10 @@ export function buildCareerReport(s: CareerScores, archetypeName: string): Caree
     : FOCUS_FORM[focus]
   if (form) roadmap.push({ type: 'form', ...form })
   // 묶음 상품의 향상 행동은 초점 행동과 섞지 않고 따로 표시 (회복이 초점이면 넣지 않음)
-  const sideTip = focus !== 'improve' && focus !== 'recover' && goals.includes('do') ? doTips[0] : undefined
+  const sideTip = !DO_FOCUS.has(focus) && focus !== 'recover' && goals.includes('do') ? doTips[0] : undefined
   // 진로를 아직 좁히는 중인 취준생에게는 언제 시작할지를 붙임
   const notYet = stage === 'jobseeker' && (focus === 'explore' || focus === 'narrow' || focus === 'compare')
-  if (sideTip) roadmap.push({ type: 'list', title: notYet ? '함께 해 볼 것 (이미 지원 중이라면 지금, 아직 지원할 직무를 정하지 않았다면 후보를 좁힌 뒤)' : '함께 해 볼 것 (지금 하는 일 더 잘하기)', items: [sideTip] })
+  if (sideTip) roadmap.push({ type: 'list', title: notYet ? '함께 해 볼 것 (이미 지원 중이라면 지금, 아직 지원할 직무를 정하지 않았다면 후보를 좁힌 뒤)' : focus === 'teamwork' ? '함께 해 볼 것 (공부 방식, 여유가 있다면)' : '함께 해 볼 것 (지금 하는 일 더 잘하기)', items: [sideTip] })
   chapters.push({
     title: '성장 로드맵',
     sub: stage === 'high' ? undefined : `이번 리포트의 초점: ${FOCUS_LABEL[focus]}. 위의 단계는 이 초점을 향하는 순서예요.`,
@@ -1121,8 +1234,10 @@ export function buildCareerReport(s: CareerScores, archetypeName: string): Caree
   else if (stage !== 'worker' && focus === 'verify') parts.push('방향은 거의 정했다고 답해서, 이 리포트는 그 방향을 점검하는 데 맞춰 썼어요.')
   else if (stage !== 'worker' && candidates.length) parts.push(`우선 살펴볼 ${stage === 'high' ? '학과' : '후보'}는 ${w(listShort(candidates), '이에요/예요')}.`)
   if (stage !== 'high') parts.push(`이번 리포트의 초점은 "${FOCUS_LABEL[focus]}"${p(FOCUS_LABEL[focus], '이에요/예요')}.`)
+  // 같은 행동 문장이 요약·본문·로드맵에 세 번 나오지 않게 — 요약에는 "무엇을 만들지"와 위치만 (2026-11-26)
   const nowTip = steps[0]?.what
-  if (nowTip) parts.push(`지금 해 볼 것 하나: ${nowTip.replace(/[.]$/, '')}.`)
+  if (form) parts.push(`이번 주에 할 일과 함께 채울 「${form.title}」${p(form.title, '은/는')} 맨 아래 성장 로드맵에 있어요.`)
+  else if (nowTip) parts.push(`지금 해 볼 것 하나: ${nowTip.replace(/[.]$/, '')}.`)
 
   return {
     label: `CORE CAREER · ${stageLabel(stage)} · ${PLAN_LABEL[s.plan]}`,

@@ -24,7 +24,10 @@ export function similarArchetypes(id: string, n = 3): SimilarArchetype[] {
   return ARCHETYPES.filter(b => b.id !== id)
     .map(b => {
       const diffs = FACTORS.map(f => ({ f, d: b.profile[f] - a.profile[f] }))
-      const top = diffs.reduce((m, x) => (Math.abs(x.d) > Math.abs(m.d) ? x : m))
+      // 차이를 설명할 요인 — 가장 큰 차이부터. 다만 정직·겸손의 높낮이는 어느 방향이든 사람의 서열처럼 읽혀서,
+      // 같은 만큼 큰 다른 요인이 있으면 그쪽으로 설명한다 (2026-11-26)
+      const ranked = [...diffs].sort((x, y) => Math.abs(y.d) - Math.abs(x.d))
+      const top = ranked.find(x => x.f !== 'H' && Math.abs(x.d) >= Math.abs(ranked[0].d) - 1e-9) ?? ranked[0]
       return { id: b.id, dist: Math.sqrt(diffs.reduce((s, x) => s + x.d * x.d, 0)), factor: top.f, otherHigher: top.d > 0 }
     })
     .sort((x, y) => x.dist - y.dist)

@@ -11,7 +11,8 @@ import { loadMyReports, loadMyOrders, type MyReport, type MyOrder } from '@/lib/
 import { PRICES, SELLABLE_STAGES, formatWon } from '@/lib/career/pricing'
 import { ensureProfile } from '@/lib/profile'
 import { GOLD, TEXT, MUTED, FAINT, GOLD_BUTTON } from '@/lib/theme'
-import CareerPreview from '@/components/career/CareerPreview'
+import CareerPreview, { saveCareerPick, readCareerPick } from '@/components/career/CareerPreview'
+import type { SellableStage } from '@/lib/career/products'
 import type { CareerPreviewData } from '@/lib/career/sample-excerpt'
 import { trackEvent, isTestDevice } from '@/lib/analytics'
 
@@ -87,7 +88,13 @@ export default function CareerClient({ preview, initialStage, initialPlan }: { p
   const [testDevice, setTestDevice] = useState(false)
   const polling = useRef(false)
 
-  useEffect(() => { setHasHexaco(!!readFreeAnswers()); setMine(loadMyReports()); setOrders(loadMyOrders()); setTestDevice(isTestDevice()) }, [])
+  useEffect(() => {
+    setHasHexaco(!!readFreeAnswers()); setMine(loadMyReports()); setOrders(loadMyOrders()); setTestDevice(isTestDevice())
+    // 주소에 선택이 없으면, 무료 검사 전에 골라 둔 상품으로 시작
+    const pick = initialStage ? null : readCareerPick()
+    if (pick) { setStage(pick.stage); setPlan(pick.plan) }
+  }, [initialStage])
+  const hasPick = !!(initialStage && initialPlan)
 
   // 결제창을 연 뒤 — 이 화면에서도 결제 확정을 확인해 주문 화면으로 이어줌 (결제창이 새 창에서 끝나는 경우 대비)
   useEffect(() => {
@@ -155,8 +162,11 @@ export default function CareerClient({ preview, initialStage, initialPlan }: { p
     <main style={{ minHeight: '100vh', background: '#0b0910', padding: '96px 16px 64px' }}>
       <div style={{ maxWidth: 480, margin: '0 auto' }}>
         <p style={{ fontSize: 11, fontWeight: 700, color: GOLD, letterSpacing: '0.2em', marginBottom: 8 }}>CORE CAREER</p>
+        {/* 결과가 없는 방문자에게 "이미 알고 있어요"는 맞지 않음 — 무엇부터 하는지로 시작 (2026-11-26) */}
         <h1 style={{ fontFamily: SERIF, fontSize: 26, fontWeight: 700, color: TEXT, lineHeight: 1.35, marginBottom: 10 }}>
-          이미 당신의 성격은 알고 있어요.<br />이번엔 흥미와 가치를 더할게요
+          {hasHexaco === false
+            ? <>진로 리포트는<br />무료 검사 결과에서 시작해요</>
+            : <>이미 당신의 성격은 알고 있어요.<br />이번엔 흥미와 가치를 더할게요</>}
         </h1>
         <p style={{ fontSize: 14, color: MUTED, lineHeight: 1.7, marginBottom: 26 }}>
           무료 원형 검사 결과에 추가 질문을 더해, 지금 시기에 맞는 진로 리포트를 만들어 드려요.
@@ -196,14 +206,29 @@ export default function CareerClient({ preview, initialStage, initialPlan }: { p
 
         {hasHexaco === false ? (
           <div style={{ border: '1px solid rgba(200,160,48,0.3)', borderRadius: 14, padding: 18, background: 'rgba(21,17,28,0.8)' }}>
-            <p style={{ fontSize: 14, color: TEXT, marginBottom: 6, lineHeight: 1.6 }}>먼저 무료 원형 검사(48문항)를 해 주세요. 그 결과를 바탕으로 리포트를 만들어요.</p>
-            <p style={{ fontSize: 12.5, color: MUTED, marginBottom: 12, lineHeight: 1.6 }}>이미 검사를 했다면, 저장해 둔 &ldquo;내 결과 링크&rdquo;를 이 브라우저 탭에서 먼저 연 뒤 다시 들어오세요.</p>
-            <Link href="/hexaco-test?start=1" style={{ display: 'inline-block', padding: '12px 20px', borderRadius: 999, background: GOLD_BUTTON, color: '#1a1206', fontWeight: 800, textDecoration: 'none', fontSize: 14 }}>무료 원형 검사 시작 →</Link>
+            {hasPick && (
+              <p style={{ fontSize: 13, color: MUTED, marginBottom: 10 }}>
+                선택한 리포트 · <b style={{ color: TEXT }}>{label(stage, plan)} {formatWon(PRICES[plan])}</b>
+              </p>
+            )}
+            <ol style={{ margin: '0 0 12px', paddingLeft: 20, fontSize: 14, color: TEXT, lineHeight: 1.8 }}>
+              <li>무료 원형 검사 48문항</li>
+              <li>결제{hasPick ? ` ${formatWon(PRICES[plan])}` : ''}</li>
+              <li>추가 질문{hasPick ? ` ${itemCount(stage, plan)}개` : ''}</li>
+              <li>답을 마치면 바로 내 리포트</li>
+            </ol>
+            <p style={{ fontSize: 12.5, color: MUTED, marginBottom: 12, lineHeight: 1.6 }}>
+              {hasPick ? '검사를 마치면 결과 화면에서 이 리포트로 바로 돌아올 수 있어요. ' : ''}이미 검사를 했다면, 저장해 둔 &ldquo;내 결과 링크&rdquo;를 이 브라우저 탭에서 먼저 연 뒤 다시 들어오세요.
+            </p>
+            <Link href="/hexaco-test?start=1" onClick={() => { if (hasPick) saveCareerPick(stage as SellableStage, plan) }} style={{ display: 'inline-block', padding: '12px 20px', borderRadius: 999, background: GOLD_BUTTON, color: '#1a1206', fontWeight: 800, textDecoration: 'none', fontSize: 14 }}>무료 원형 검사 시작 →</Link>
             {/* 검사 전에도 무엇을 받는지·가격·질문 수를 볼 수 있게 견본을 보여 준다 (2026-11-24) */}
             <div style={{ marginTop: 28, paddingTop: 24, borderTop: '1px solid rgba(200,160,48,0.2)' }}>
-              <CareerPreview data={preview} mode="career" id="career-sample" onEvent={e => {
-                if (e.type === 'sample') trackEvent('career_sample_view', { stage: e.stage, plan: e.plan, source: 'career' }).catch(() => {})
-              }} />
+              <CareerPreview data={preview} mode="career" id="career-sample"
+                initialStage={hasPick ? stage as SellableStage : undefined} initialPlan={hasPick ? plan : undefined}
+                onEvent={e => {
+                  if (e.type === 'sample') trackEvent('career_sample_view', { stage: e.stage, plan: e.plan, source: 'career' }).catch(() => {})
+                  if (e.type === 'cta') saveCareerPick(e.stage, e.plan)
+                }} />
             </div>
           </div>
         ) : payingOrder ? (

@@ -14,7 +14,7 @@ const RC = 'lib/career/report-content.ts'
 // 찾을 문자열에는 줄바꿈을 넣지 않는다 (파일이 CRLF·LF 어느 쪽이어도 맞도록)
 // { name, file, edits: [[찾을 문자열, 바꿀 문자열]], expect: 실패해야 하는 테스트 이름 일부 }
 const MUTANTS = [
-  { name: '취준생 서류 장 빠짐 (1.5단계 회귀 재현)', file: RC, edits: [["chapters.push({ title: '서류: 나를 보여주는 법', blocks: doc })", '']], expect: 'L-1' },
+  { name: '취준생 서류 장 빠짐 (1.5단계 회귀 재현)', file: RC, edits: [["chapters.push(...(focus === 'interview' ? [ivChapter, docChapter] : [docChapter, ivChapter]))", 'chapters.push(ivChapter)']], expect: 'L-1' },
   { name: '문구만 바꾸고 REPORT_VERSION 그대로', file: RC, edits: [['혼자 버티기 어렵다면 전문가와 이야기해 보는 것도 좋은 방법이에요', '혼자 버티기 어렵다면 전문가와 상의해 보세요']], expect: 'REPORT_VERSION' },
   // 버전 값은 바뀌므로 파일에서 현재 값을 읽어 뒤에 '-x'를 붙인다 (하드코딩하면 버전을 올릴 때마다 "건너뜀")
   { name: '문구 변경 없이 REPORT_VERSION만 올림', file: RC, edits: src => { const m = src.match(/REPORT_VERSION = '([^']+)'/); return m ? [[m[0], `REPORT_VERSION = '${m[1]}-x'`]] : [["REPORT_VERSION = '", "REPORT_VERSION = '"]] }, expect: 'REPORT_VERSION' },
@@ -37,6 +37,9 @@ const MUTANTS = [
   { name: '/career가 고등학생 등 아무 시기나 받음', file: 'app/career/page.tsx', edits: [['(SELLABLE_STAGES as string[]).includes(sp.stage)', 'sp.stage.length > 0']], expect: '/career 미리 선택' },
   { name: '공용 FAINT 0.6 → 0.45', file: 'lib/theme.ts', edits: [["FAINT = 'rgba(239,230,210,0.6)'", "FAINT = 'rgba(239,230,210,0.45)'"]], expect: '공용 글자색 토큰' },
   { name: '원형 특성에 능력 장담 (실행력)', file: 'lib/archetypes-hexaco.ts', edits: [["traits: ['책임감',", "traits: ['높은 실행력',"]], expect: '핵심 특성' },
+  { name: '취준생 면접 초점이 켜지지 않음', file: RC, edits: [["if (s.stage === 'jobseeker' && jobseekerBottlenecks(dd)[0]?.key === 'interviewNerves') f = 'interview'", '']], expect: '향상 단품 초점' },
+  { name: '직장인 역할 욕구가 낮아도 비교 초점', file: RC, edits: [["if (track === '아직 모르겠다' && !lo(s.modules.do?.dims.roleAppetite)) return 'roleCompare'", "if (track === '아직 모르겠다') return 'roleCompare'"]], expect: '향상 단품 초점' },
+  { name: '면접 초점이어도 서류 장이 먼저', file: RC, edits: [["focus === 'interview' ? [ivChapter, docChapter] : [docChapter, ivChapter]", '[docChapter, ivChapter]']], expect: '면접 초점이면' },
   { name: '열람할 때마다 다시 조립 (저장본 무시)', file: 'app/api/career/[id]/route.ts', edits: [['if (!data.report && data.scores)', 'if (data.scores)']], expect: '발급 리포트 고정' },
 ]
 
