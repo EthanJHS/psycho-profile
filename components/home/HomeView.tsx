@@ -12,9 +12,10 @@ import { INK, GOLD, GOLD_SOFT, MUTED, FAINT, GOLD_BUTTON, TEXT } from '@/lib/the
 // 메인 페이지 — 한국어(/)·영어(/en) 공용. 영어판은 한국 전용 진로 리포트 소개를 빼고 공유 흐름을 강조
 const KO = {
   heroEyebrow: 'CORE TRAIT · 원형 성격검사',
-  heroTitle: <>당신 안에 잠든<br /><span style={{ color: '#e2c064' }}>원형이 깨어납니다</span></>,
-  heroSub: <>48개의 질문으로 6가지 성격 요인을 재고,<br />22가지 원형 중 가장 가까운 것을 찾아드려요.</>,
-  heroCta: '원형 깨우기 →',
+  // 검사 전부터 "나는 이거 같은데?" 하고 짐작하게 — 질문형 제목 + 카드 대사 (2026-11-27)
+  heroTitle: <>22가지 원형 중<br /><span style={{ color: '#e2c064' }}>나는 누구일까?</span></>,
+  heroSub: <>정직·겸손까지 6가지 성격 요인을 재고,<br />22가지 중 가장 가까운 원형을 찾아드려요.</>,
+  heroCta: '내 원형 찾기 →',
   heroNote: '무료 · 로그인 없음 · 약 8분',
   codexTitle: '22가지 원형 도감',
   codexHint: '옆으로 넘겨 보세요. 카드를 누르면 원형 소개를 볼 수 있어요.',
@@ -37,9 +38,9 @@ const T: Record<Lang, typeof KO> = {
   ko: KO,
   en: {
     heroEyebrow: 'CORE TRAIT · ARCHETYPE PERSONALITY TEST',
-    heroTitle: <>The archetype asleep inside you<br /><span style={{ color: '#e2c064' }}>is waking up</span></>,
-    heroSub: <>Answer 48 questions to measure six personality factors<br />and find the closest of 22 archetypes.</>,
-    heroCta: 'Wake your archetype →',
+    heroTitle: <>Which of the 22 archetypes<br /><span style={{ color: '#e2c064' }}>are you?</span></>,
+    heroSub: <>Six personality factors, including Honesty-Humility,<br />point to your closest of 22 archetypes.</>,
+    heroCta: 'Find my archetype →',
     heroNote: 'Free · No sign-up · About 8 minutes',
     codexTitle: 'The 22 Archetypes',
     codexHint: 'Swipe to browse. Tap a card to read about the archetype.',
@@ -110,8 +111,10 @@ function HeroDeck({ lang }: { lang: Lang }) {
     { rotate: 0, x: 0, y: 0, z: 3 },
     { rotate: 11, x: 58, y: 14, z: 2 },
   ]
+  const center = archetypes[cards[1]]
   return (
-    <div aria-hidden style={{ position: 'relative', height: 250, width: '100%', maxWidth: 320, margin: '0 auto 30px' }}>
+    <>
+    <div aria-hidden style={{ position: 'relative', height: 250, width: '100%', maxWidth: 320, margin: '0 auto 14px' }}>
       <div style={{ position: 'absolute', left: '50%', top: '42%', width: 260, height: 260, transform: 'translate(-50%,-50%)', background: 'radial-gradient(circle, rgba(226,192,100,0.22) 0%, transparent 65%)', filter: 'blur(6px)' }} />
       {cards.map((id, i) => (
         <div key={i} className="hero-card" style={{
@@ -131,6 +134,13 @@ function HeroDeck({ lang }: { lang: Lang }) {
         </div>
       ))}
     </div>
+    {/* 가운데 카드의 일상 대사 — 그림만으로는 판타지 캐릭터로 읽혀서, "이거 나네" 하고 알아볼 한 줄을 붙임 */}
+    {center?.daily && (
+      <p key={cards[1]} className="hero-card-img" style={{ minHeight: 48, fontSize: 15, fontWeight: 700, color: PARCHMENT, lineHeight: 1.5, marginBottom: 26, textWrap: 'balance' }}>
+        {center.daily} <span style={{ fontWeight: 500, color: MUTED, whiteSpace: 'nowrap' }}>— {center.name}</span>
+      </p>
+    )}
+    </>
   )
 }
 
@@ -209,7 +219,7 @@ export default function HomeView({ lang, career }: { lang: Lang; career?: Career
                     <p style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 700 }}>{d?.name}</p>
                   </div>
                 </div>
-                <p style={{ fontSize: 11.5, color: MUTED, lineHeight: 1.5, padding: '9px 10px 11px', minHeight: 52 }}>{d?.tagline}</p>
+                <p style={{ fontSize: 12, color: TEXT, lineHeight: 1.5, padding: '9px 10px 11px', minHeight: 52 }}>{d?.daily}</p>
               </Link>
             )
           })}

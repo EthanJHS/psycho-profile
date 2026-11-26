@@ -6,6 +6,7 @@ import { definingFactors, similarArchetypes } from '@/lib/archetype-page'
 import { w } from '@/lib/career/report-content'
 import { GOLD, GOLD_SOFT, TEXT, MUTED, FAINT } from '@/lib/theme'
 import type { HexacoFactor } from '@/lib/scoring-hexaco'
+import SendArchetype from '@/components/hexaco/SendArchetype'
 
 // 원형 소개 페이지 — 한국어(/a/[id])·영어(/en/a/[id]) 공용.
 // 공유 링크의 도착지이자 검색으로 들어오는 입구. 공유한 사람의 점수는 담지 않고 원형 소개만 보여줌
@@ -151,7 +152,9 @@ export default function SharedArchetype({ lang, id }: { lang: Lang; id: string }
           <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0 20px 20px' }}>
             {lang === 'ko' && <p style={{ fontSize: 11, fontWeight: 700, color: 'rgba(226,192,100,0.85)', letterSpacing: '0.18em' }}>{d.nameEn}</p>}
             <h1 style={{ fontSize: 34, fontWeight: 900, color: '#fff', letterSpacing: '-0.04em', lineHeight: 1.1, margin: '4px 0 8px' }}>{d.name}</h1>
-            <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', lineHeight: 1.5 }}>{d.tagline}</p>
+            {/* 카드만 받은 사람도 "이거 나네/내 친구네"를 알아볼 수 있게 일상 대사를 앞에 */}
+            <p style={{ fontSize: 17, fontWeight: 700, color: '#fff', lineHeight: 1.45, marginBottom: 4 }}>{d.daily}</p>
+            <p style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.75)', lineHeight: 1.5 }}>{d.tagline}</p>
           </div>
         </div>
 
@@ -162,11 +165,10 @@ export default function SharedArchetype({ lang, id }: { lang: Lang; id: string }
           ))}
         </div>
 
-        <div style={{ marginBottom: 30 }}><Cta /></div>
-
-        <Section title={t.dailyTitle(d.name)}>
-          <p style={{ fontSize: 16, color: TEXT, lineHeight: 1.7, fontStyle: 'italic' }}>{d.daily}</p>
-        </Section>
+        <div style={{ marginBottom: 30, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <Cta />
+          <SendArchetype lang={lang} id={id} name={d.name} daily={d.daily} path={paths.share(id)} />
+        </div>
 
         <Section title={t.lightShadowTitle}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
