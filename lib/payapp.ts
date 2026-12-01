@@ -35,6 +35,20 @@ export function statusFromPayState(state: number): 'paid' | 'waiting' | 'cancell
   return null   // 1(요청) 등은 상태 변화 없음
 }
 
+// 지금 주문 상태에서 알림이 가리키는 상태로 바꿔도 되는지 (2026-12-01)
+// 알림은 순서가 뒤바뀌어 도착할 수 있음 — 환불된 주문이 늦은 "완료"·"취소" 알림으로 되돌아가지 않게
+type PayStatus = NonNullable<ReturnType<typeof statusFromPayState>>
+const ALLOWED_FROM: Record<PayStatus, readonly string[]> = {
+  paid: ['pending', 'waiting'],
+  waiting: ['pending'],
+  cancelled: ['pending', 'waiting', 'paid'],
+  partially_refunded: ['paid', 'partially_refunded'],
+  refunded: ['pending', 'waiting', 'paid', 'partially_refunded', 'cancelled'],
+}
+export function canMoveOrder(current: string, next: PayStatus): boolean {
+  return ALLOWED_FROM[next].includes(current)
+}
+
 // 결제 취소(환불) — 관리자 화면에서만 호출
 export async function cancelPayment(mulNo: string, memo: string): Promise<{ ok: boolean; message: string }> {
   const cfg = payappConfig()

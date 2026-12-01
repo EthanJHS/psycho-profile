@@ -25,6 +25,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!r.ok) return NextResponse.json({ error: r.message }, { status: 502 })
   }
   const now = new Date().toISOString()
-  await sb.from('orders').update({ status: order.provider === 'payapp' ? 'refunded' : 'cancelled', cancelled_at: now, updated_at: now }).eq('id', id)
+  // 그사이 페이앱 환불 알림이 먼저 반영됐으면 그대로 둠 (결제 완료 상태일 때만 바꿈)
+  await sb.from('orders').update({ status: order.provider === 'payapp' ? 'refunded' : 'cancelled', cancelled_at: now, updated_at: now }).eq('id', id).eq('status', 'paid')
   return NextResponse.json({ ok: true })
 }
