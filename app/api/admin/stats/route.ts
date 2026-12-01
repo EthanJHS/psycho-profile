@@ -57,12 +57,12 @@ export async function GET(req: NextRequest) {
   const since14 = new Date(Date.now() - 14 * DAY).toISOString()
 
   const [sessionsRes, testsRes, eventsRes, recentRes, waitlistRes, surveyRes] = await Promise.all([
-    sb.from('sessions').select('id, device, created_at, referrer, utm_source, utm_campaign, landing_path, is_test').gte('created_at', since14),
+    sb.from('sessions').select('id, device, created_at, referrer, utm_source, utm_medium, utm_campaign, landing_path, is_test').gte('created_at', since14),
     sb.from('test_sessions')
       .select('session_id, started_at, completed_at, test_version, research_consent, archetype_primary, hexaco_h, hexaco_e, hexaco_x, hexaco_a, hexaco_c, hexaco_o, hexaco_answers, is_test')
       .like('test_version', 'hexaco%'),
     sb.from('events').select('event_type, metadata, created_at')
-      .in('event_type', ['hexaco_result_view', 'hexaco_report_click', 'hexaco_report_view', 'hexaco_unlock_click', 'hexaco_share', 'hexaco_card_save', 'hexaco_compare_create', 'hexaco_compare_view', 'waitlist_signup', 'free_test_abandon', 'result_scroll_depth', 'hexaco_concern_select', 'hexaco_sample_view', 'career_sample_view'])
+      .in('event_type', ['hexaco_result_view', 'hexaco_report_click', 'hexaco_report_view', 'hexaco_unlock_click', 'hexaco_share', 'hexaco_card_save', 'hexaco_compare_create', 'hexaco_compare_view', 'waitlist_signup', 'free_test_abandon', 'result_scroll_depth', 'hexaco_concern_select', 'hexaco_sample_view', 'career_sample_view', 'archetype_send'])
       .gte('created_at', since14).limit(10000),
     sb.from('events').select('event_type, metadata, created_at').order('created_at', { ascending: false }).limit(20),
     sb.from('waitlist').select('email', { count: 'exact', head: true }).eq('locale', lang),
@@ -143,6 +143,20 @@ export async function GET(req: NextRequest) {
     srcMap[src].started++
     if (t.completed_at) srcMap[src].completed++
   }
+  // ── "이 원형 같은 친구에게 보내기" (2026-11-27): 보낸 횟수 → 그 링크로 온 방문 → 검사 시작·완료 ──
+  // 보내기는 검사 없이도 누를 수 있어서 검사 완료 대비 비율이 아니라 횟수로 본다. 받은 쪽 방문은 UTM으로 구분
+  const sends = by('archetype_send')
+  const friendVisits = visits.filter(s => s.utm_source === 'friend' && s.utm_medium === 'archetype_send')
+  const friendIds = new Set(friendVisits.map(s => String(s.id)))
+  const friendStarted = started14.filter(t => friendIds.has(String(t.session_id)))
+  const friend_send = {
+    sends: sends.length,
+    by_archetype: Object.entries(countBy(sends, e => String((e.metadata as Row)?.archetype ?? '?'))).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, count]) => ({ id, count })),
+    visits: friendVisits.length,
+    started: friendStarted.length,
+    completed: friendStarted.filter(t => t.completed_at).length,
+  }
+
   const sources = Object.entries(srcMap).map(([source, v]) => ({ source, ...v })).sort((a, b) => b.visits - a.visits).slice(0, 20)
   const landing_pages = Object.entries(countBy(visits, s => String(s.landing_path ?? '(기록 전)'))).map(([path, count]) => ({ path, count })).sort((a, b) => b.count - a.count).slice(0, 8)
 
@@ -288,7 +302,7 @@ export async function GET(req: NextRequest) {
     orders,
     gate: { items: gate, sample: completed14.length, minSample: MIN_SAMPLE },
     career,
-    overview, result_funnel, sharing, sources, landing_pages, scroll_depth, daily, abandon_by_bucket,
+    overview, result_funnel, sharing, friend_send, sources, landing_pages, scroll_depth, daily, abandon_by_bucket,
     archetype_distribution, factor_means, item_stats, reliability,
     device_distribution, survey,
     recent_events: ((recentRes.data ?? []) as Row[]).filter(eventInLang),

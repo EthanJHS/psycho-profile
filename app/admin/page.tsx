@@ -33,6 +33,7 @@ interface Stats {
     concern?: Record<string, number>; sample_view?: number; sample_view_outside?: Record<string, number>
   }
   sharing?: { share: number; card_save: number; compare_create: number; compare_view: number }
+  friend_send?: { sends: number; by_archetype: { id: string; count: number }[]; visits: number; started: number; completed: number }
   sources?: { source: string; visits: number; started: number; completed: number }[]
   landing_pages?: { path: string; count: number }[]
   scroll_depth: Record<string, number>
@@ -458,6 +459,20 @@ function SourcesSection({ stats }: { stats: Stats }) {
                   <MiniBar value={v} max={Math.max(completed, 1)} color={color} />
                 </div>
               ))}
+            </div>
+          )}
+          {/* 원형 페이지의 "친구에게 보내기" — 보낸 횟수부터 받은 사람의 검사 완료까지 (최근 14일) */}
+          {stats.friend_send && (
+            <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+              <p style={{ fontSize: 11.5, fontWeight: 700, color: '#e2c064', marginBottom: 6 }}>원형 카드 친구에게 보내기 (14일)</p>
+              <p style={{ fontSize: 12, color: '#fff', fontVariantNumeric: 'tabular-nums', lineHeight: 1.7 }}>
+                보냄 {stats.friend_send.sends} → 받은 링크로 방문 {stats.friend_send.visits} → 검사 시작 {stats.friend_send.started} → 완료 {stats.friend_send.completed}
+              </p>
+              {stats.friend_send.by_archetype.length > 0 && (
+                <p style={{ fontSize: 11, color: muted, marginTop: 2 }}>
+                  많이 보낸 원형: {stats.friend_send.by_archetype.map(a => `${a.id} ${a.count}`).join(' · ')}
+                </p>
+              )}
             </div>
           )}
         </div>
