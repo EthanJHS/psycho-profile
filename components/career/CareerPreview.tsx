@@ -178,7 +178,8 @@ export default function CareerPreview({ data, mode, onEvent, id = 'career-previe
                   <div key={i}>
                     <p style={{ fontSize: 12, color: GOLD_BRIGHT, marginBottom: 6 }}>— {it.chapter}</p>
                     <RenderBlock b={it.block} />
-                    {it.trimmed && <p style={{ fontSize: 12.5, color: FAINT, marginTop: 6 }}>견본에서는 1순위 후보만 보여 드려요. 실제 리포트에는 후보가 더 있어요.</p>}
+                    {/* 자른 양식(비교표 1줄)은 위 직무 후보 안내와 같은 말이라 반복하지 않음 */}
+                    {it.trimmed && it.block.type === 'picks' && <p style={{ fontSize: 12.5, color: FAINT, marginTop: 6 }}>견본에서는 1순위 후보만 보여 드려요. 실제 리포트에는 후보가 더 있어요.</p>}
                   </div>
                 ))}
               </div>

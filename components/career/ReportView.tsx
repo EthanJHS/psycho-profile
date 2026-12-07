@@ -25,7 +25,8 @@ const H3 = ({ children }: { children: React.ReactNode }) => <h3 style={{ fontSiz
 type FormB = Extract<Block, { type: 'form' }>
 function formText(b: FormB): string {
   const rows = b.rows ?? 1
-  const body = Array.from({ length: rows }, (_, r) => [rows > 1 ? `[${r + 1}]` : '', ...b.fields.map(f => `${f}: `)].filter(Boolean).join('\n')).join('\n\n')
+  // 미리 채운 칸(후보 이름·하는 일)은 화면과 복사본에 같은 값으로 들어감
+  const body = Array.from({ length: rows }, (_, r) => [rows > 1 ? `[${r + 1}]` : '', ...b.fields.map((f, i) => `${f}: ${b.prefill?.[r]?.[i] ?? ''}`)].filter(Boolean).join('\n')).join('\n\n')
   return [`■ ${b.title}`, body, b.note ? `※ ${b.note}` : ''].filter(Boolean).join('\n\n')
 }
 function FormBlock({ b }: { b: FormB }) {
@@ -46,12 +47,17 @@ function FormBlock({ b }: { b: FormB }) {
         {Array.from({ length: b.rows ?? 1 }, (_, r) => (
           <div key={r} style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: r ? 10 : 0, borderTop: r ? `1px solid ${GOLD_SOFT}` : 'none' }}>
             {(b.rows ?? 1) > 1 && <span style={{ fontSize: 11, color: FAINT }}>{r + 1}</span>}
-            {b.fields.map(f => (
-              <div key={f} style={{ display: 'grid', gap: 4 }}>
-                <span style={{ fontSize: 12.5, color: MUTED }}>{f}</span>
-                <span style={{ height: 22, borderBottom: '1px solid rgba(239,230,210,0.18)' }} />
-              </div>
-            ))}
+            {b.fields.map((f, i) => {
+              const filled = b.prefill?.[r]?.[i]
+              return (
+                <div key={f} style={{ display: 'grid', gap: 4 }}>
+                  <span style={{ fontSize: 12.5, color: MUTED }}>{f}</span>
+                  {filled
+                    ? <span style={{ fontSize: 13.5, color: TEXT, lineHeight: 1.55, paddingBottom: 4, borderBottom: '1px solid rgba(239,230,210,0.18)' }}>{filled}</span>
+                    : <span style={{ height: 22, borderBottom: '1px solid rgba(239,230,210,0.18)' }} />}
+                </div>
+              )
+            })}
           </div>
         ))}
       </div>

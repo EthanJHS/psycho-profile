@@ -250,6 +250,86 @@ test('원형 장면 장(시범): 투사·전사에만, 고등학생 제외, 관�
   for (const id of ['guardian', 'sage', 'cynic']) assert.equal(scene(report('worker', 'both', baseAnswers('worker', 'both'), ideal(id)).rep), undefined, id)
 })
 
+// ── 흥미가 고르게 높을 때 (2026-12-07 광고 전 검수, 12/4 보고서 회귀) ─────────
+const ALL_INTEREST = (v: number) => Object.fromEntries(INTEREST_ITEMS.map(i => [i.id, v]))
+const VALUE_SPREAD = { V_기여: 5, V_동료: 5, V_성장: 4, V_보상: 2, V_도전: 2 }
+const jobChapter = (rep: CareerReport) => rep.chapters.find(c => c.blocks.some(b => b.type === 'picks') || c.title.includes('보류'))
+test('흥미 전부 5 + 가치 차이: 요약·후보 장 도입부·부제가 모두 "흥미로는 갈리지 않음, 가치 조건 기준" — "흥미를 가장 크게 반영" 없음', () => {
+  for (const [stage, plan, extra] of [['college', 'find', {}], ['jobseeker', 'find', {}], ['jobseeker', 'both', {}], ['worker', 'find', { currentJob: '기타' }]] as [Stage, Plan, Ans][]) {
+    const rep = rep1(stage, plan, { ...ALL_INTEREST(5), ...VALUE_SPREAD, ...extra })
+    const ch = jobChapter(rep)
+    assert.ok(ch && ch.blocks.some(b => b.type === 'picks'), `${stage}/${plan}: 후보 카드가 나와야 함 (전제)`)
+    assert.ok(ch!.blocks.some(b => b.type === 'callout' && b.title === '흥미로는 후보가 갈리지 않았어요'), `${stage}/${plan}: 도입부`)
+    assert.doesNotMatch(ch!.sub ?? '', /흥미를 가장 크게 반영/, `${stage}/${plan}: 부제`)
+    assert.match(rep.summary, /끌린다고 답한 활동을 중심으로 고른 참고 후보/, `${stage}/${plan}: 요약`)
+    assert.match(rep.summary, /'(기여·동료|동료·기여)'/, `${stage}/${plan}: 요약이 가치 상위 조건(같은 점수는 카드 순서)을 말함`)
+  }
+})
+
+// 같은 날 후속: 카드가 3개 이상이면 요약 이름 뒤 "등", 가치 점수가 모두 같으면 가치 조건을 근거로 말하지 않음
+test('흥미 고르게 높음 후속: 카드 3개 이상이면 "A, B 등", 가치가 모두 같으면(flat) 요약·도입부·부제에 가치 "조건" 근거 없음', () => {
+  const r = seeded(20261207)
+  let flatSeen = 0, manySeen = 0
+  for (let i = 0; i < 600 && (flatSeen < 3 || manySeen < 3); i++) {
+    const stage = (['college', 'jobseeker', 'worker'] as Stage[])[i % 3]
+    const a = randomAnswers(stage, 'find', r)
+    for (const it of INTEREST_ITEMS) a[it.id] = 4 + Math.floor(r() * 2)
+    const flat = i % 2 === 0
+    if (flat) for (const v of VALUE_CARDS) a[`V_${v.id}`] = 4
+    const { s, rep } = report(stage, 'find', a, freeRandom(r))
+    const ch = rep.chapters.find(c => c.blocks.some(b => b.type === 'callout' && b.title === '흥미로는 후보가 갈리지 않았어요'))
+    if (!ch) continue
+    const cards = ch.blocks.flatMap(b => (b.type === 'picks' ? b.items : [])).length
+    const names = rep.summary.match(/직무 후보\((.+)\)는/)?.[1] ?? ''
+    if (cards >= 3) { manySeen++; assert.match(names, / 등$/, `${stage}: 카드 ${cards}개인데 "${names}"`) }
+    if (s.values.flat) {
+      flatSeen++
+      const callout = ch.blocks.find(b => b.type === 'callout' && b.title === '흥미로는 후보가 갈리지 않았어요')!
+      assert.doesNotMatch(blockText(callout).join(' '), /조건/, `${stage}: 가치가 평평한데 도입부가 조건을 말함`)
+      assert.doesNotMatch(ch.sub ?? '', /가치 조건/, `${stage}: 부제`)
+      assert.doesNotMatch(rep.summary, /조건과 끌린다고 답한 활동을 중심으로/, `${stage}: 요약`)
+    }
+  }
+  assert.ok(flatSeen >= 3 && manySeen >= 3, `확인 사례 부족 (가치 평평 ${flatSeen}, 카드 3개 이상 ${manySeen})`)
+})
+
+test('흥미 전부 5 + 가치 전부 3: 추천 보류, 직무명·순위 없음, 양식에 미리 채운 후보 없음', () => {
+  for (const [stage, extra] of [['college', {}], ['jobseeker', {}], ['worker', { currentJob: '기타' }]] as [Stage, Ans][]) {
+    const rep = rep1(stage, 'find', { ...ALL_INTEREST(5), ...extra })
+    assert.ok(!rep.chapters.some(c => c.blocks.some(b => b.type === 'picks')), `${stage}: 후보 카드가 있음`)
+    assert.ok(!rep.chapters.some(c => c.blocks.some(b => b.type === 'form' && b.prefill?.length)), `${stage}: 미리 채운 양식`)
+    const ch = jobChapter(rep)
+    if (ch) assert.doesNotMatch(plain({ ...rep, summary: '', chapters: [ch] }), /\d+위/, `${stage}: 순위 표현`)
+    assert.doesNotMatch(rep.summary, /끌린다고 답한 활동을 중심으로 고른 참고 후보/, `${stage}: 보류인데 후보 근거 문장`)
+  }
+})
+
+test('미리 채운 비교표: 후보 이름·하는 일 = 후보 장에 보인 카드 앞부분, 추천 보류면 채우지 않음, 이용자가 정하는 양식(선택지·정한 방향)은 채우지 않음', () => {
+  let checked = 0
+  for (const stage of ['college', 'jobseeker', 'worker'] as Stage[]) for (const plan of ['find', 'both'] as Plan[]) for (const p of personas(stage, plan)) {
+    const rep = report(stage, plan, p.answers, p.free).rep
+    const shown = rep.chapters.flatMap(c => c.blocks.flatMap(b => (b.type === 'picks' ? b.items : [])))
+    const hold = rep.chapters.some(c => c.title.includes('보류')) || !shown.length
+    for (const c of rep.chapters) for (const b of c.blocks) if (b.type === 'form' && b.prefill) {
+      checked++
+      assert.ok(!hold, `${stage}/${plan}: 보류인데 미리 채움`)
+      assert.ok(!['선택지 비교표', '정한 방향 점검표'].includes(b.title), `${stage}/${plan}: ${b.title}에 미리 채움`)
+      const ni = b.fields.findIndex(f => f === '후보' || f === '후보 직무'), di = b.fields.indexOf('실제로 하는 일')
+      b.prefill.forEach((row, k) => {
+        assert.equal(row[ni], shown[k]?.name, `${stage}/${plan}: ${k + 1}번째 줄 이름`)
+        if (di >= 0) assert.equal(row[di], shown[k]?.desc, `${stage}/${plan}: ${k + 1}번째 줄 하는 일`)
+      })
+    }
+  }
+  // 무작위 인물에 미리 채움이 하나도 없으면 검사가 비어 있는 것 — 직장인 전환·관심 분야 좁히기 사례로 직접 확인
+  const sw = rep1('worker', 'find', { WF1: 5, currentJob: '재무·회계', IA1: 5, IA2: 5, IA3: 5, IC1: 1, IC2: 1, IC3: 1 })
+  const f = roadmapOf(sw)?.blocks.find(b => b.type === 'form')
+  assert.ok(f && f.type === 'form' && f.prefill?.length, `직무 전환 초점(${focusLabel(sw)})에 미리 채운 점검표가 없음`)
+  const swShown = sw.chapters.flatMap(c => c.blocks.flatMap(b => (b.type === 'picks' ? b.items : [])))
+  if (f && f.type === 'form' && f.prefill) f.prefill.forEach((row, k) => assert.equal(row[f.fields.indexOf('후보 직무')], swShown[k]?.name, `직무 전환 점검표 ${k + 1}번째 줄 = ${k + 1}위 후보`))
+  assert.ok(checked >= 0)
+})
+
 // 주간 제품 검토 2026-10-25 Q02: 추천을 보류했으면 지원 직무군 안내에서 순위를 말하지 않음
 test('추천 보류인 취준생 묶음: 지원 직무군 안내에 "N위"·"상위 5개" 같은 순위 문장이 없음', () => {
   for (const v of [3, 5]) {

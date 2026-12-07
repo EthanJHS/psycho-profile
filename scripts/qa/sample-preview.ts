@@ -48,12 +48,32 @@ test('견본은 실제 리포트의 일부: 모든 블록이 같은 가상 인�
       const chapter = report.chapters.find(c => c.title === it.chapter)
       assert.ok(chapter, `${key}: 리포트에 없는 장 "${it.chapter}"`)
       const same = (chapter!.blocks as Block[]).some(b => JSON.stringify(b) === JSON.stringify(it.block))
-      if (it.trimmed) {
-        assert.equal(it.block.type, 'picks', `${key}: 자른 블록은 직무 후보만`)
+      if (it.trimmed && it.block.type === 'form') {
+        // 미리 채운 비교표(2026-12-07): 견본은 1위 후보만 공개하므로 원래 양식을 rows 1·prefill 첫 줄로 줄인 것만 허용
+        const b = it.block
+        const orig = (chapter!.blocks as Block[]).find(x => x.type === 'form' && x.title === b.title)
+        assert.ok(orig && orig.type === 'form' && orig.prefill?.length, `${key}: 자른 양식의 원래 양식(미리 채운 줄 있음)이 없음`)
+        assert.deepEqual(b, { ...orig, rows: 1, prefill: orig!.type === 'form' ? orig!.prefill!.slice(0, 1) : [] }, `${key}: 자른 양식이 원래 양식을 1줄로 줄인 것과 다름`)
+      } else if (it.trimmed) {
+        assert.equal(it.block.type, 'picks', `${key}: 자른 블록은 직무 후보·미리 채운 양식만`)
         const orig = (chapter!.blocks as Block[]).find(b => b.type === 'picks')
         assert.ok(orig && orig.type === 'picks' && it.block.type === 'picks', `${key}: 원래 직무 후보 블록 없음`)
         assert.deepEqual(it.block.items, (orig as Extract<Block, { type: 'picks' }>).items.slice(0, it.block.items.length), `${key}: 자른 후보가 원래 앞부분과 다름`)
       } else assert.ok(same, `${key}: "${it.chapter}"의 ${it.block.type} 블록이 실제 리포트와 다름 (견본에만 있는 내용)`)
+    }
+  }
+})
+
+test('견본 양식의 미리 채운 후보는 1줄 이하이고, 그 이름은 견본에 보인 1위 후보와 같음 (2위 후보 노출 금지)', () => {
+  for (const [key, e] of Object.entries(data.excerpts)) {
+    const shown = e.items.flatMap(i => (i.block.type === 'picks' ? i.block.items.map(p => p.name) : []))
+    for (const i of e.items) if (i.block.type === 'form' && i.block.prefill) {
+      assert.ok(i.block.prefill.length <= 1, `${key}: 미리 채운 줄 ${i.block.prefill.length}개`)
+      for (const row of i.block.prefill) for (const cell of row) if (cell && !shown.includes(cell)) {
+        // 이름 칸이 아닌 칸(하는 일)은 후보 카드의 desc와 같아야 함
+        const descs = e.items.flatMap(x => (x.block.type === 'picks' ? x.block.items.map(p => p.desc) : []))
+        assert.ok(descs.includes(cell), `${key}: 견본에 보이지 않은 후보 정보 "${cell}"`)
+      }
     }
   }
 })

@@ -51,7 +51,11 @@ function excerptFor(stage: SellableStage, plan: 'find' | 'do'): SampleExcerpt | 
       ?? find(x => x.block.type === 'list' && titleOf(x.block).includes('나에게 맞는 방법'))
     if (method) items.push(method)
   }
-  if (lastForm && !items.some(i => i.block.type === 'form')) items.push(lastForm)
+  if (lastForm && !items.some(i => i.block.type === 'form')) {
+    // 견본에는 1위 후보만 공개하므로, 미리 채운 비교표도 1위 줄만 남김 (2위 후보 노출 방지)
+    const b = lastForm.block
+    items.push(b.type === 'form' && b.prefill ? { ...lastForm, block: { ...b, rows: 1, prefill: b.prefill.slice(0, 1) }, trimmed: true } : lastForm)
+  }
   return { stage, plan, who: persona.who, items }
 }
 

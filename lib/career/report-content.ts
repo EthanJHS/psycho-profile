@@ -41,7 +41,7 @@ export type Block =
   | { type: 'picks'; items: Pick[] }
   | { type: 'steps'; items: { when: string; what: string }[] }
   | { type: 'note'; text: string }
-  | { type: 'form'; title: string; fields: string[]; note?: string; rows?: number }   // 직접 채워 쓰는 짧은 양식 (행동을 바로 시작할 수 있게). rows = 지시한 최소 행 수
+  | { type: 'form'; title: string; fields: string[]; note?: string; rows?: number; prefill?: string[][] }   // 직접 채워 쓰는 짧은 양식 (행동을 바로 시작할 수 있게). rows = 지시한 최소 행 수
 export interface Pick {
   rank: number; name: string; meta: string; badge?: string; desc: string
   why: string[]; caution: string[]; extra?: { label: string; text: string; strong?: boolean }[]
@@ -333,6 +333,28 @@ const TRY_EXAMPLES: { types: Riasec[]; text: string }[] = [
   { types: ['C'], text: '정리·운영: 모임이나 행사 하나의 일정과 준비물을 맡아 보기' },
   { types: ['R', 'I'], text: '만들기·기술: 무료 강의로 간단한 웹페이지나 도구 하나 만들기' },
 ]
+// 흥미가 고르게 높아(강한 흥미 없음) 흥미로는 후보가 갈리지 않았는데, 가치·활동 응답으로 후보가 나온 경우 (2026-12-07)
+// → 요약·후보 장 도입부·첫 카드가 같은 근거("흥미로는 좁히기 어려웠고, 이 조건으로 골랐다")를 말하게 함
+function unsplitInterest(s: CareerScores): boolean {
+  return !!s.interest && !strongTypes(s).length && broadTypes(s).length > 0
+}
+function unsplitBasis(s: CareerScores, picks: Pick[]): { names: string; basis: string; compare: string; lead: string } {
+  const broad = broadTypes(s)
+  // 카드가 더 있으면 "등"을 붙여 두 개만 있는 것처럼 읽히지 않게
+  const names = listShort(picks.slice(0, 2).map(pk => pk.name)) + (picks.length > 2 ? ' 등' : '')
+  // 가치 점수가 모두 같으면 가치가 후보를 가르지 않았으므로, 끌린다고 답한 세부 활동만 근거로 말함
+  const top = s.values.flat ? [] : valueFocus(s).top.slice(0, 2)
+  const vals = top.length ? `'${top.join('·')}'` : ''
+  const basis = s.values.flat ? '끌린다고 답한 세부 활동을 중심으로' : `${vals ? `${vals} 조건` : '중요하게 답한 조건'}과 끌린다고 답한 활동을 중심으로`
+  const compare = s.values.flat ? '순위보다 각 후보를 직접 해 보며 끌림을 비교해 보세요.' : `순위보다 ${vals ? `${vals} 조건이` : '그 조건이'} 실제로 채워지는지를 기준으로 비교해 보세요.`
+  const lead = `${broad.length >= 6 ? '여섯 흥미 영역을 모두' : `${broad.map(t => RIASEC_NAME[t]).join('·')}${p(RIASEC_NAME[broad[broad.length - 1]], '을/를')} 모두`} 높게 답해 흥미만으로는 후보를 좁히기 어려웠어요.`
+  return { names, basis, compare, lead }
+}
+function unsplitBlock(s: CareerScores, picks: Pick[]): Block {
+  const { names, basis, compare, lead } = unsplitBasis(s, picks)
+  return { type: 'callout', tone: 'plain', title: '흥미로는 후보가 갈리지 않았어요', text: `${lead} 아래 후보(${names})는 ${basis} 고른 참고 후보예요. ${compare}` }
+}
+const unsplitSub = (s: CareerScores) => `흥미가 고르게 높아서, 이번에는 ${s.values.flat ? '끌린다고 답한 세부 활동' : '가치 조건과 끌린다고 답한 활동'}을 중심으로 골랐어요.`
 function noBasisBlocks(s: CareerScores): Block[] {
   const it = s.interest!
   const broad = broadTypes(s).length > 0
@@ -569,7 +591,7 @@ function workerDiag(s: CareerScores): WorkerDiag {
   if (hi(d.misfit)) return 'feltMisfit'
   return 'stay'
 }
-function workerFindChapters(s: CareerScores, focus: Focus): { chapters: Chapter[]; actions: string[]; headline: string; key: WorkerDiag; candidates: string[] } {
+function workerFindChapters(s: CareerScores, focus: Focus): { chapters: Chapter[]; actions: string[]; headline: string; key: WorkerDiag; candidates: string[]; picks: Pick[] } {
   const d = s.modules.find?.dims ?? {}
   const gaps = s.values.gaps ?? []
   const bigGaps = bigGapsOf(s)
@@ -644,6 +666,7 @@ function workerFindChapters(s: CareerScores, focus: Focus): { chapters: Chapter[
   if (cj && cjName) jobBlocks.push({ type: 'note', text: `지금 직무인 ${w(cjName, '은/는')} 이 목록에서 뺐어요(${cj.total}개 중 ${cj.rank}위). ${focus === 'recover' ? '지금은 회복이 우선이라 다른 직무는 참고로 세 개만 두었어요. 회복한 뒤에도 옮기고 싶다면 그때 비교해 보세요.' : focus === 'diagnose' ? '지금은 맞지 않는 원인을 먼저 나눠 보는 단계라, 다른 직무는 참고로 세 개만 두었어요.' : keepCurrent ? '지금은 같은 직무를 기준으로 보는 단계라, 다른 직무는 참고로 세 개만 보여 드려요.' : '아래는 옮긴다면 비교해 볼 후보예요.'}` })
   if (noBasis) jobBlocks.push(...noBasisBlocks(s))
   else {
+    if (unsplitInterest(s)) jobBlocks.push(unsplitBlock(s, picks))
     jobBlocks.push({ type: 'picks', items: picks })
     if (tie >= 2) jobBlocks.push({ type: 'note', text: `1~${tie}위는 점수 차이가 거의 없어요. 순서보다 하나의 후보군으로 보고, 실제 업무를 비교해 고르세요.` })
   }
@@ -651,12 +674,13 @@ function workerFindChapters(s: CareerScores, focus: Focus): { chapters: Chapter[
   return {
     chapters: [
       { title: '지금 직장 진단', sub: '지금 자리를 바꿔야 할까, 조정하면 될까', blocks: now },
-      { title: focus === 'recover' ? '회복한 뒤 살펴볼 직무' : keepCurrent ? '참고로 살펴볼 직무' : '옮긴다면 살펴볼 직무', sub: keepCurrent ? '지금 바로 옮기라는 뜻이 아니에요. 장기적인 선택지로 참고만 해 두세요.' : '흥미를 가장 크게 반영하고, 가치 조건과 성향상 신경 쓸 점을 더해 골랐어요.', blocks: jobBlocks },
+      { title: focus === 'recover' ? '회복한 뒤 살펴볼 직무' : keepCurrent ? '참고로 살펴볼 직무' : '옮긴다면 살펴볼 직무', sub: keepCurrent ? '지금 바로 옮기라는 뜻이 아니에요. 장기적인 선택지로 참고만 해 두세요.' : !noBasis && unsplitInterest(s) ? unsplitSub(s) : '흥미를 가장 크게 반영하고, 가치 조건과 성향상 신경 쓸 점을 더해 골랐어요.', blocks: jobBlocks },
     ],
     actions: diag.actions,
     headline: diag.title,
     key,
     candidates: picks.slice(0, Math.max(tie, 1)).map(pk => pk.name),
+    picks,
   }
 }
 const AI_BASIS = 'AI 변화 전망은 2026년 9월 기준으로, 직무 전체가 아니라 업무 단위의 변화를 정리한 것이에요. 기술 변화에 따라 매년 갱신합니다.'
@@ -955,7 +979,7 @@ function roadmapSteps(s: CareerScores, focus: Focus, findActions: string[], doTi
       add('이번 주', findActions[0])
       // 후보 수에 맞는 문장 — 하나뿐인데 "두 개를 고르라"고 하지 않음
       add('이번 달', candidates.length >= 3 ? `${listShort(candidates)} 중 관심 분야와 가까운 두 개를 골라, 공고나 현직자 이야기로 실제로 하는 일을 비교해 보세요`
-        : candidates.length === 2 ? `${candidates[0]}와 ${candidates[1]}의 공고나 현직자 이야기를 모아, 실제로 하는 일을 비교해 보세요`
+        : candidates.length === 2 ? `${w(candidates[0], '과/와')} ${candidates[1]}의 공고나 현직자 이야기를 모아, 실제로 하는 일을 비교해 보세요`
         : candidates.length === 1 ? `${candidates[0]}의 공고와 현직자 이야기를 모아, 관심 분야와 실제로 겹치는지 확인해 보세요`
         : '관심 분야 안의 직무 두세 개를 골라, 공고나 현직자 이야기로 실제로 하는 일을 비교해 보세요')
       add('3개월 안', '그중 하나와 관련된 작은 프로젝트나 경험을 해 보고, 해 본 뒤에도 끌리는지 확인하세요')
@@ -1103,7 +1127,7 @@ function archetypeSceneChapter(s: CareerScores, archetypeName: string): Chapter 
 const RELATED_GROUP: Record<string, string> = { 'data-eng': '데이터', 'ml-eng': '데이터' }
 
 // 발급한 리포트에 함께 저장하는 문장 엔진 버전 — 문구·규칙을 바꾸면 올린다 (이미 발급된 리포트는 저장본 그대로)
-export const REPORT_VERSION = 'report-2026-11-26'
+export const REPORT_VERSION = 'report-2026-12-07'
 
 export function buildCareerReport(s: CareerScores, archetypeName: string): CareerReport {
   const stage = s.stage
@@ -1112,6 +1136,7 @@ export function buildCareerReport(s: CareerScores, archetypeName: string): Caree
   let findActions: string[] = []
   let doTips: string[] = []
   let candidates: string[] = []
+  let shownPicks: Pick[] = []   // 후보 장에 실제로 보인 직무 카드 (비교표 미리 채우기·요약에 씀)
   let findHeadline = ''
 
   // 초점을 먼저 정하고, 모든 장이 같은 초점을 따르게 함
@@ -1127,13 +1152,16 @@ export function buildCareerReport(s: CareerScores, archetypeName: string): Caree
       findActions = wf.actions
       findHeadline = wf.headline
       candidates = wf.candidates
+      shownPicks = wf.picks
     } else {
       const blocks: Block[] = []
       if (noBasis) blocks.push(...noBasisBlocks(s))
       else {
         const picks = stage === 'high' ? majorPicks(s) : jobPicks(s)
+        if (stage !== 'high') shownPicks = picks
         const tie = stage === 'high' ? 1 : Math.min(picks.length, nearTieCount(pickScores(s)))
         candidates = picks.slice(0, Math.max(tie, 1)).map(pk => pk.name)
+        if (stage !== 'high' && unsplitInterest(s)) blocks.push(unsplitBlock(s, picks))
         if (focus === 'verify') blocks.push({ type: 'note', text: '방향을 거의 정했다고 답했어요. 아래 후보는 새로 고르라는 목록이 아니라, 정한 방향과 비교해 볼 참고 자료예요. 정한 직무나 분야의 이름은 이번 검사에서 받지 않아서, 그 길 자체가 맞는지를 판단한 것은 아니에요.' })
         blocks.push({ type: 'picks', items: picks })
         if (tie >= 2) blocks.push({ type: 'note', text: `1~${tie}위는 점수 차이가 거의 없어요. 순서보다 하나의 후보군으로 보고, 실제 경험으로 비교해 고르세요.` })
@@ -1163,7 +1191,7 @@ export function buildCareerReport(s: CareerScores, archetypeName: string): Caree
       if (stage !== 'high') blocks.push(...avoidBlock(s), { type: 'note', text: PICKS_SCOPE }, ...(noBasis ? [] : [{ type: 'note' as const, text: AI_BASIS }]))
       chapters.push({
         title: stage === 'high' ? '잘 맞는 계열·학과 TOP 5' : noBasis ? '직무 후보: 지금은 보류' : '우선 살펴볼 직무 후보',
-        sub: stage === 'high' ? '흥미를 가장 크게 반영하고, 자신 있는 과목을 더해 골랐어요. 성적이나 입결은 반영하지 않았어요.' : noBasis ? '흥미 응답을 기준으로 직무를 고르는데, 이번에는 고를 근거가 부족했어요.' : '흥미를 가장 크게 반영하고, 가치 조건과 성향상 특히 신경 쓸 점을 더해 골랐어요. 정답이 아니라 비교를 시작할 후보예요.',
+        sub: stage === 'high' ? '흥미를 가장 크게 반영하고, 자신 있는 과목을 더해 골랐어요. 성적이나 입결은 반영하지 않았어요.' : noBasis ? '흥미 응답을 기준으로 직무를 고르는데, 이번에는 고를 근거가 부족했어요.' : unsplitInterest(s) ? `${unsplitSub(s)} 정답이 아니라 비교를 시작할 후보예요.` : '흥미를 가장 크게 반영하고, 가치 조건과 성향상 특히 신경 쓸 점을 더해 골랐어요. 정답이 아니라 비교를 시작할 후보예요.',
         blocks,
       })
       const dc = decisionChapter(s, stage, focus, noBasis)
@@ -1203,7 +1231,13 @@ export function buildCareerReport(s: CareerScores, archetypeName: string): Caree
     : focus === 'stay' && hi(s.modules.do?.dims.roleAppetite) ? { title: '새 과제 기록', fields: ['맡아 본 과제', '하기 전 만족 (1~5)', '한 뒤 만족 (1~5)', '부담 (1~5)', '계속할지'] }
     : focus === 'improve' && stage === 'college' && hi(s.modules.do?.dims.reorganize) ? studyForm
     : FOCUS_FORM[focus]
-  if (form) roadmap.push({ type: 'form', ...form })
+  // 후보 비교 양식은 후보 장에 실제로 나온 1·2위의 이름·하는 일을 미리 채움 — 이용자는 끌리는 점·걸리는 점만 적으면 됨 (2026-12-07)
+  // 추천을 보류했으면 직무를 채우지 않음
+  const PREFILL_NAME: Record<string, string> = { '후보': 'name', '후보 직무': 'name', '실제로 하는 일': 'desc' }   // '선택지'(비교 초점)는 이용자가 정한 선택지라 채우지 않음
+  const prefill = form && shownPicks.length && !noBasis && form.fields.some(f => PREFILL_NAME[f] === 'name')
+    ? shownPicks.slice(0, Math.max(form.rows ?? 1, 1)).map(pk => form.fields.map(f => PREFILL_NAME[f] === 'name' ? pk.name : PREFILL_NAME[f] === 'desc' ? pk.desc : ''))
+    : undefined
+  if (form) roadmap.push({ type: 'form', ...form, ...(prefill ? { prefill, note: [(form as { note?: string }).note, '후보 이름과 하는 일은 위 직무 후보에서 가져왔어요. 나머지 칸을 채워 보세요.'].filter(Boolean).join(' ') } : {}) })
   // 묶음 상품의 향상 행동은 초점 행동과 섞지 않고 따로 표시 (회복이 초점이면 넣지 않음)
   const sideTip = !DO_FOCUS.has(focus) && focus !== 'recover' && goals.includes('do') ? doTips[0] : undefined
   // 진로를 아직 좁히는 중인 취준생에게는 언제 시작할지를 붙임
@@ -1230,6 +1264,11 @@ export function buildCareerReport(s: CareerScores, archetypeName: string): Caree
   else parts.push(flatValueText(s).split('. ')[0] + '.')
   if (stage === 'worker' && findHeadline) parts.push(`지금 직장 진단은 "${findHeadline}" 쪽으로 나왔어요.`)
   if (noBasis) parts.push('지금 응답으로는 특정 직무를 고를 근거가 부족해서, 직접 해 보며 범위를 찾는 쪽을 권해요.')
+  else if (stage !== 'high' && shownPicks.length && unsplitInterest(s)) {
+    const { names, basis } = unsplitBasis(s, shownPicks)
+    // 직장인은 앞 문장이 직장 진단이라 "그래서"로 잇지 않음
+    parts.push(`${stage === 'worker' ? '흥미가 고르게 높아, 다른 ' : '그래서 '}직무 후보(${names})는 ${basis} 고른 참고 후보예요.`)
+  }
   else if (stage !== 'worker' && focus === 'explore') parts.push('지금은 직무를 정하기보다 직접 해 보며 범위를 좁히는 단계예요.')
   else if (stage !== 'worker' && focus === 'verify') parts.push('방향은 거의 정했다고 답해서, 이 리포트는 그 방향을 점검하는 데 맞춰 썼어요.')
   else if (stage !== 'worker' && candidates.length) parts.push(`우선 살펴볼 ${stage === 'high' ? '학과' : '후보'}는 ${w(listShort(candidates), '이에요/예요')}.`)

@@ -1,17 +1,17 @@
 {
-  "reportVersion": "report-2026-11-26",
+  "reportVersion": "report-2026-12-07",
   "note": "리포트 문장 골든 해시 — scripts/qa/report-golden.ts. 문구를 바꿨으면 REPORT_VERSION을 올린 뒤 QA_UPDATE_GOLDEN=1로 갱신",
   "hashes": {
     "high/find": "28e4e73fc98d13ba",
     "high/do": "2eca185d35aac472",
     "high/both": "5a97e808ea467570",
-    "college/find": "cda5f76cef535b5f",
+    "college/find": "75cf94c91b14372d",
     "college/do": "707a66ebe405e6c2",
-    "college/both": "a3588011e9556150",
+    "college/both": "8f22dc97f2d88ddb",
     "jobseeker/find": "4568a6b4a357d4b0",
     "jobseeker/do": "e254b5b4a361d4b7",
-    "jobseeker/both": "b0e7aba775b62496",
-    "worker/find": "cf1dac066ccefeb6",
+    "jobseeker/both": "7293e574ed6c4a8c",
+    "worker/find": "98873890e877e0bb",
     "worker/do": "b19b0d6a35709196",
     "worker/both": "dd6462fd87768bb9"
   }

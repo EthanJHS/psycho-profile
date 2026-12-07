@@ -40,6 +40,9 @@ const MUTANTS = [
   { name: '취준생 면접 초점이 켜지지 않음', file: RC, edits: [["if (s.stage === 'jobseeker' && jobseekerBottlenecks(dd)[0]?.key === 'interviewNerves') f = 'interview'", '']], expect: '향상 단품 초점' },
   { name: '직장인 역할 욕구가 낮아도 비교 초점', file: RC, edits: [["if (track === '아직 모르겠다' && !lo(s.modules.do?.dims.roleAppetite)) return 'roleCompare'", "if (track === '아직 모르겠다') return 'roleCompare'"]], expect: '향상 단품 초점' },
   { name: '면접 초점이어도 서류 장이 먼저', file: RC, edits: [["focus === 'interview' ? [ivChapter, docChapter] : [docChapter, ivChapter]", '[docChapter, ivChapter]']], expect: '면접 초점이면' },
+  { name: '흥미 고르게 높음 도입부 빠짐 (12/4 회귀)', file: RC, edits: [["if (stage !== 'high' && unsplitInterest(s)) blocks.push(unsplitBlock(s, picks))", '']], expect: '흥미 전부 5 + 가치 차이' },
+  { name: '비교표에 2위부터 채움', file: RC, edits: [['shownPicks.slice(0, Math.max(form.rows ?? 1, 1))', 'shownPicks.slice(1, 1 + Math.max(form.rows ?? 1, 1))']], expect: '미리 채운 비교표' },
+  { name: '견본 비교표에 2위 후보까지 노출', file: 'lib/career/sample-excerpt.ts', edits: [['prefill: b.prefill.slice(0, 1)', 'prefill: b.prefill']], expect: '견본' },
   { name: '열람할 때마다 다시 조립 (저장본 무시)', file: 'app/api/career/[id]/route.ts', edits: [['if (!data.report && data.scores)', 'if (data.scores)']], expect: '발급 리포트 고정' },
 ]
 

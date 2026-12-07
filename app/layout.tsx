@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     template: '%s | CORE TRAIT',
   },
   description: 'HEXACO 성격모델 48문항으로 22가지 원형 중 당신의 원형을 찾아드립니다. 무료 · 약 8분.',
-  keywords: ['심리검사', 'HEXACO', '성격유형', '진로', 'MBTI 대안', '인지능력', '성격분석', '자기계발'],
+  keywords: ['심리검사', 'HEXACO', '성격유형', '진로', 'MBTI 대안', '성격분석', '자기계발'],
   authors: [{ name: 'CoreTrait' }],
   openGraph: {
     type: 'website',
