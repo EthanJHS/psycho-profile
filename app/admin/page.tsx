@@ -13,7 +13,7 @@ interface GateItem { key: string; label: string; value: number | null; target: n
 interface Stats {
   health?: { db_ok: boolean; last_saved_at: string | null }
   orders?: {
-    paid_count: number; revenue: number; refunded_count: number; pending_count: number; checkout_rate: number | null
+    paid_count: number; revenue: number; refunded_count: number; pending_count: number; checkout_rate: number | null; order_count?: number
     recent: { id: string; stage: string; plan: string; amount: number; status: string; provider: string; created_at: string; paid_at: string | null; started: boolean; completed: boolean }[]
   }
   gate:{ items: GateItem[]; sample: number; minSample: number }
@@ -360,7 +360,7 @@ function OrdersSection({ orders, onChanged }: { orders: NonNullable<Stats['order
         <StatCard label="결제 완료" value={orders.paid_count} sub="건" color="#34d399" />
         <StatCard label="매출" value={`${orders.revenue.toLocaleString('ko-KR')}원`} color="#e2c064" />
         <StatCard label="환불" value={orders.refunded_count} sub="건" color="#f87171" />
-        <StatCard label="결제 전환" value={orders.checkout_rate == null ? '–' : `${orders.checkout_rate}%`} sub={`결제 화면 진입 대비 · 대기 ${orders.pending_count}`} color="#67e8f9" />
+        <StatCard label="주문 → 결제됨" value={orders.checkout_rate == null ? '–' : `${orders.checkout_rate}%`} sub={`만든 주문 ${orders.order_count ?? '–'}건 중 지금 결제됨 상태 (환불 제외·최근 500건) · 대기 ${orders.pending_count}`} color="#67e8f9" />
       </div>
       <div style={{ ...card, marginBottom: 12 }}>
         <CardTitle title="테스트 주문 만들기" sub="결제 없이 '결제 완료' 주문을 만들어 진로 검사·리포트를 직접 검토 (금액 0원, 매출 제외). 같은 브라우저 탭에서 무료 검사를 먼저 마친 뒤 링크를 여세요." />

@@ -271,7 +271,8 @@ export async function GET(req: NextRequest) {
     revenue: paidLike.reduce((s, o) => s + Number(o.amount), 0),
     refunded_count: realOrders.filter(o => o.status === 'refunded' || o.status === 'partially_refunded').length,
     pending_count: realOrders.filter(o => o.status === 'pending' || o.status === 'waiting').length,
-    // 결제 화면까지 갔다가(주문 생성) 실제 결제한 비율
+    order_count: realOrders.length,
+    // 페이앱 주문(결제창 열기 전 생성) 중 지금 '결제됨' 상태인 비율 — 환불·취소된 주문은 분자에서 빠짐, 최근 500건 기준
     checkout_rate: realOrders.length ? Math.round(paidLike.length / realOrders.length * 100) : null,
     recent: allOrders.slice(0, 30).map(o => ({
       id: o.id, stage: o.stage, plan: o.plan, amount: o.amount, status: o.status, provider: o.provider,

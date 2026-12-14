@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { scoreHexaco, HexacoResult, HexacoFactor } from '@/lib/scoring-hexaco'
 import { personalizeResult, PersonalizedResult, isCloseCall, isExactTie } from '@/lib/personalize-result'
-import CareerPreview from '@/components/career/CareerPreview'
+import CareerPreview, { saveCareerPick } from '@/components/career/CareerPreview'
 import type { CareerPreviewData } from '@/lib/career/sample-excerpt'
 import { CONTENT, PATHS, STORAGE, type Lang } from '@/lib/i18n'
 import { COMPARE_PENDING_KEY, decodeCompareCode, encodeCompareCode } from '@/lib/compare'
@@ -601,7 +601,11 @@ function HexacoReportInner({ lang, career }: { lang: Lang; career?: CareerPrevie
               if (previewId) return
               if (e.type === 'concern') trackHexaco('hexaco_concern_select', { concern: e.concern }).catch(() => {})
               else if (e.type === 'sample') trackHexaco('hexaco_sample_view', { stage: e.stage, plan: e.plan }).catch(() => {})
-              else onUnlockClick('sample')
+              else {
+                // 마지막으로 고른 상품을 기억 — 결과 화면으로 돌아와도 그 상품에서 시작 (2026-12-10)
+                saveCareerPick(e.stage, e.plan)
+                onUnlockClick('sample')
+              }
             }} />
           </div>
         ) : (

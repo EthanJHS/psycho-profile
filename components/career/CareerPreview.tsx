@@ -59,14 +59,20 @@ export default function CareerPreview({ data, mode, onEvent, id = 'career-previe
   initialPlan?: Plan
 }) {
   const [concern, setConcern] = useState<Concern | null>(null)
-  const [stage, setStage] = useState<SellableStage>(initialStage ?? 'jobseeker')
-  const [plan, setPlan] = useState<Plan>(initialPlan ?? 'find')
+  const [chosenStage, setChosenStage] = useState<SellableStage>(initialStage ?? 'jobseeker')
+  const [chosenPlan, setChosenPlan] = useState<Plan>(initialPlan ?? 'find')
+  const [touched, setTouched] = useState(false)
   const [expanded, setExpanded] = useState(false)
-  const samplePlan: 'find' | 'do' = plan === 'do' ? 'do' : 'find'
-  const excerpt = data.excerpts[`${stage}-${samplePlan}`]
   // 무료 결과 화면: 검사 전에 고른 상품이 있으면 돌아가는 길을 맨 위에
   const pick = parseCareerPick(useCareerPickRaw())
   const returnPick = mode === 'result' ? pick : null
+  // 검사 전에 고른 상품을 탭·견본·질문 수·구매 버튼의 첫 선택으로 (2026-12-07). 방문자가 직접 바꾸면 그 선택이 우선
+  const stage = !touched && returnPick ? returnPick.stage : chosenStage
+  const plan = !touched && returnPick ? returnPick.plan : chosenPlan
+  const setStage = (x: SellableStage) => { setTouched(true); setChosenPlan(plan); setChosenStage(x) }
+  const setPlan = (x: Plan) => { setTouched(true); setChosenStage(stage); setChosenPlan(x) }
+  const samplePlan: 'find' | 'do' = plan === 'do' ? 'do' : 'find'
+  const excerpt = data.excerpts[`${stage}-${samplePlan}`]
   // "그냥 내 성격이 궁금했어요"를 고르면 진로 견본·가격은 접어 둔다 — 물어본 답에 맞게 화면을 바꿈
   const collapsed = mode === 'result' && concern === 'curious' && !expanded
 
@@ -106,13 +112,21 @@ export default function CareerPreview({ data, mode, onEvent, id = 'career-previe
           추가 질문으로 정리하는<br />나의 진로·실행 계획
         </h2>
         <p style={{ fontSize: 14, color: MUTED, lineHeight: 1.7 }}>
-          무료 검사의 성격 점수에 흥미·가치·지금 막히는 점 질문을 더해 만드는 리포트예요. 직무 후보는 새로 답한 흥미와 가치를 중심으로 골라요.
+          무료 검사의 성격 점수에 추가 질문을 더해 만드는 리포트예요. 탐색은 흥미·가치로 직무 후보를 고르고, 향상은 일하는 방식과 지금 막히는 지점을 살펴 이번 주 해 볼 과제를 정해요.
         </p>
       </div>
 
-      {returnPick && (
+      {/* 아래에서 다른 상품을 고르면 이 칸은 "이동"이 아니라 "되돌리기"로 바뀐다 — 두 버튼이 서로 다른 상품으로 가지 않게 (2026-12-10) */}
+      {returnPick && touched && (returnPick.stage !== stage || returnPick.plan !== plan) ? (
+        <p style={{ fontSize: 13, color: MUTED, marginBottom: 18 }}>
+          먼저 고르셨던 리포트: {STAGE_LABEL[returnPick.stage]} · {PLAN_INFO[returnPick.plan].name}{' '}
+          <button type="button" onClick={() => setTouched(false)} style={{ background: 'none', border: 'none', padding: 0, color: GOLD_BRIGHT, fontSize: 13, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>
+            그 리포트로 되돌리기
+          </button>
+        </p>
+      ) : returnPick && (
         <div style={{ border: `1.5px solid ${GOLD_BRIGHT}`, borderRadius: 14, padding: '12px 14px', marginBottom: 18, background: 'rgba(200,160,48,0.1)' }}>
-          <p style={{ fontSize: 13, color: MUTED, marginBottom: 6 }}>검사 전에 고르신 리포트</p>
+          <p style={{ fontSize: 13, color: MUTED, marginBottom: 6 }}>고르신 리포트</p>
           <Link href={`/career?stage=${returnPick.stage}&plan=${returnPick.plan}`}
             onClick={() => onEvent?.({ type: 'cta', stage: returnPick.stage, plan: returnPick.plan })}
             style={{ fontSize: 15, fontWeight: 800, color: GOLD_BRIGHT, textDecoration: 'none' }}>
@@ -165,13 +179,15 @@ export default function CareerPreview({ data, mode, onEvent, id = 'career-previe
         </div>
         <div style={{ padding: '14px 16px 16px' }}>
           <p style={{ fontSize: 11.5, fontWeight: 700, color: GOLD_BRIGHT, letterSpacing: '0.12em', marginBottom: 4 }}>
-            가상 인물 견본 · {STAGE_LABEL[stage]} · {PLAN_INFO[samplePlan].name}
+            가상 인물 견본 · {STAGE_LABEL[stage]} · {PLAN_INFO[samplePlan].name}{plan === 'both' ? ' (묶음에 들어가는 내용 중 일부)' : ''}
           </p>
           {excerpt ? (
             <>
               <p style={{ fontSize: 14.5, fontWeight: 700, color: TEXT, lineHeight: 1.5 }}>{excerpt.who}</p>
               <p style={{ fontSize: 13, color: FAINT, lineHeight: 1.65, margin: '6px 0 14px' }}>
-                이 인물의 가상 응답으로 실제 리포트와 같은 규칙에 따라 만든 일부예요. 내 리포트는 내가 추가로 답한 흥미·가치에 따라 달라지고, 근거가 부족하면 직무 추천을 보류할 수 있어요.
+                이 인물의 가상 응답으로 실제 리포트와 같은 규칙에 따라 만든 일부예요. {samplePlan === 'find'
+                  ? '내 리포트는 내가 추가로 답한 흥미·가치에 따라 달라지고, 근거가 부족하면 직무 추천을 보류할 수 있어요.'
+                  : '내 리포트는 내가 추가로 답한 일하는 방식·가치·지금 막히는 점에 따라 달라져요.'}
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {excerpt.items.map((it, i) => (
@@ -195,7 +211,7 @@ export default function CareerPreview({ data, mode, onEvent, id = 'career-previe
       <div role="radiogroup" aria-label="상품 선택" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
         {PLANS.map(p => {
           const on = plan === p
-          const receives = p === 'both' ? '탐색과 향상 내용을 모두' : PRODUCT_COPY[stage][p]
+          const receives = p === 'both' ? '한 번의 추가 질문으로 탐색과 향상 내용을 종합 리포트 한 편에서 확인' : PRODUCT_COPY[stage][p]
           return (
             <button key={p} type="button" role="radio" aria-checked={on} onClick={() => setPlan(p)} style={{
               textAlign: 'left', cursor: 'pointer', borderRadius: 14, padding: '12px 14px',
