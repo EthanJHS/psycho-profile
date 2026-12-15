@@ -25,6 +25,7 @@ import { VALUE_CARDS, INTEREST_ITEMS } from '../../lib/paid-v2/items'
 import './free-result'
 import './archetype-trust'
 import './sample-preview'
+import './factor-guide'
 
 type Stage = 'high' | 'college' | 'jobseeker' | 'worker'
 type Plan = 'find' | 'do' | 'both'

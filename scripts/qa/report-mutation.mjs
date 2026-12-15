@@ -43,6 +43,11 @@ const MUTANTS = [
   { name: '흥미 고르게 높음 도입부 빠짐 (12/4 회귀)', file: RC, edits: [["if (stage !== 'high' && unsplitInterest(s)) blocks.push(unsplitBlock(s, picks))", '']], expect: '흥미 전부 5 + 가치 차이' },
   { name: '비교표에 2위부터 채움', file: RC, edits: [['shownPicks.slice(0, Math.max(form.rows ?? 1, 1))', 'shownPicks.slice(1, 1 + Math.max(form.rows ?? 1, 1))']], expect: '미리 채운 비교표' },
   { name: '견본 비교표에 2위 후보까지 노출', file: 'lib/career/sample-excerpt.ts', edits: [['prefill: b.prefill.slice(0, 1)', 'prefill: b.prefill']], expect: '견본' },
+  { name: '성실성 낮은 쪽 이름을 "유연함"으로 (12/15 검토 회귀)', file: 'lib/factor-guide.ts', edits: [["poles: ['즉흥적', '계획성']", "poles: ['유연함', '계획성']"]], expect: '양 끝 이름' },
+  { name: '6요인 안내에서 하위 요인 하나 빠짐', file: 'lib/factor-guide.ts', edits: [["['활기', '사람들 속에서 기운이 나고 분위기를 띄우는 정도'],", '']], expect: '6요인 안내 구조' },
+  { name: '6요인 안내에 단정 표현', file: 'lib/factor-guide.ts', edits: [["asks: '사람들 앞에 나서기, 어울리기, 분위기 띄우기'", "asks: '반드시 사람들 앞에 나서기, 어울리기, 분위기 띄우기'"]], expect: '금지어' },
+  { name: '중간 범위 안내를 경계 흐린 옛 문구로', file: 'components/hexaco/FactorGuidePage.tsx', edits: [['2.5보다 크고 3.5보다 작으면 중간 범위로 봐요(3.5 이상은 높은 쪽, 2.5 이하는 낮은 쪽).', '대략 2.5~3.5 사이는 중간 범위로 봐요.']], expect: '중간 범위' },
+  { name: '프로필 중간 띠를 판정 기준과 다르게', file: 'components/hexaco/CharacterProfile.tsx', edits: [['pos(HIGH_THRESHOLD) - pos(LOW_THRESHOLD)', 'pos(3.6) - pos(LOW_THRESHOLD)']], expect: '결과 프로필 막대' },
   { name: '열람할 때마다 다시 조립 (저장본 무시)', file: 'app/api/career/[id]/route.ts', edits: [['if (!data.report && data.scores)', 'if (data.scores)']], expect: '발급 리포트 고정' },
 ]
 
