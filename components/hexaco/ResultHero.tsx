@@ -6,7 +6,9 @@ import { scoreHexaco, HexacoResult } from '@/lib/scoring-hexaco'
 import { saveHexacoResult, trackHexaco } from '@/lib/analytics'
 import { decodeHexacoAnswers } from '@/lib/hexaco-encoding'
 import { CONTENT, HEXACO_VERSION_BY_LANG, PATHS, STORAGE, type Lang } from '@/lib/i18n'
-import { isCloseCall, isExactTie, isLowSignal, getDistinguishingTraits } from '@/lib/personalize-result'
+import { isCloseCall, isExactTie, isLowSignal, personalizeResult } from '@/lib/personalize-result'
+import CharacterProfile from '@/components/hexaco/CharacterProfile'
+import { saveArchetypeCard, shareCompare, copyText } from '@/components/hexaco/result-share'
 
 // 결과 첫 화면(각성 로딩 → 원형 히어로) — 한국어(/hexaco-result)·영어(/en/result) 공용
 const KO = {
@@ -15,8 +17,14 @@ const KO = {
   yourArchetypeLow: '응답과 가장 가까운 원형 · 여섯 요인 모두 중간',
   closeTo: (name: string) => `거의 같은 거리에 ${name}도 있어요`,
   tieWith: (name: string) => `${name}도 똑같은 거리예요 · 같은 거리의 원형이 더 있을 수 있어요`,
-  cta: '원형에 대해 자세히 알아보기 →',
-  standout: '내 응답에서 두드러진 점',
+  shareTitle: (name: string) => `나는 ${name}`,
+  flashShare: '공유 링크를 복사했습니다',
+  flashCardSaved: '카드 이미지를 저장했습니다',
+  flashCardFail: '이미지를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요',
+  flashCompare: '비교 링크를 복사했습니다 — 친구에게 보내 보세요',
+  flashNoLink: '결과 링크를 만들 수 없습니다',
+  shareLabel: '원형 공유하기',
+  compareLabel: '친구와 비교하기',
 }
 
 // 영어 문구는 한국어와 같은 키를 가져야 함 (빠지면 타입 오류)
@@ -28,8 +36,14 @@ const T: Record<Lang, typeof KO> = {
     yourArchetypeLow: 'Closest to your answers · all six factors mid-range',
     closeTo: (name: string) => `${name} is almost as close`,   // 문장 첫머리라 The 그대로
     tieWith: (name: string) => `${name} is exactly as close · other archetypes may be too`,
-    cta: 'Explore your archetype →',
-    standout: 'What stood out in your answers',
+    shareTitle: (name: string) => `I got ${name}. What are you?`,
+    flashShare: 'Share link copied',
+    flashCardSaved: 'Card image saved',
+    flashCardFail: 'Couldn’t load the image. Please try again in a moment',
+    flashCompare: 'Comparison link copied — send it to a friend',
+    flashNoLink: 'Couldn’t create your result link',
+    shareLabel: 'Share my archetype',
+    compareLabel: 'Compare with a friend',
   },
 }
 
@@ -85,72 +99,6 @@ function AwakeningScreen({ onDone, messages }: { onDone: () => void; messages: s
   )
 }
 
-// ── 풀스크린 히어로 ──────────────────────────────────────────────────────────
-// 첫 화면에서 클릭 없이 "맞네"가 먼저 오게 — 원형의 일상 대사와 내 응답에서 두드러진 점 2개 (2026-11-27)
-function ArchetypeHero({ id, name, nameEn, tagline, daily, standout, standoutLabel, eyebrow, cta, onCta, closeNote }: {
-  id: string; name: string; nameEn?: string; tagline?: string; daily?: string; standout: string[]; standoutLabel: string
-  eyebrow: string; cta: string; onCta: () => void; closeNote?: string
-}) {
-  const [visible, setVisible] = useState(true)
-  return (
-    <div style={{ position: 'relative', width: '100vw', height: '100svh', overflow: 'hidden' }}>
-      {visible && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={`/archetypes/w/${id}.webp`}
-          alt={name}
-          onError={() => setVisible(false)}
-          style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block' }}
-        />
-      )}
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(8,6,14,0.35) 0%, transparent 30%, transparent 50%, rgba(8,6,14,0.96) 90%)' }} />
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(8,6,14,0.5) 0%, transparent 20%)' }} />
-
-      <div style={{ position: 'absolute', top: 24, left: 0, right: 0, textAlign: 'center' }}>
-        <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.2em', color: 'rgba(200,168,75,0.85)', textTransform: 'uppercase' }}>{eyebrow}</p>
-      </div>
-
-      <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0 24px 40px', textAlign: 'center' }}>
-        <p style={{ fontSize: 42, fontWeight: 900, color: '#fff', letterSpacing: '-0.04em', lineHeight: 1.1, marginBottom: 6 }}>{name}</p>
-        {nameEn && (
-          <p style={{ fontSize: 11, fontWeight: 700, color: 'rgba(200,168,75,0.85)', letterSpacing: '0.2em', marginBottom: 14 }}>{nameEn}</p>
-        )}
-        {daily ? (
-          // 대사는 원형 데이터에 따옴표까지 들어 있음
-          <p style={{ fontSize: 18, fontWeight: 700, color: '#fff', lineHeight: 1.5, marginBottom: 16, marginTop: nameEn ? 0 : 12, textWrap: 'balance', textShadow: '0 2px 12px rgba(8,6,14,0.8)' }}>{daily}</p>
-        ) : tagline && (
-          <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', fontStyle: 'italic', lineHeight: 1.55, marginBottom: 16, marginTop: nameEn ? 0 : 12 }}>&ldquo;{tagline}&rdquo;</p>
-        )}
-        {standout.length > 0 && (
-          <div style={{ marginBottom: closeNote ? 12 : 26 }}>
-            <p style={{ fontSize: 11.5, fontWeight: 700, color: 'rgba(226,192,100,0.9)', letterSpacing: '0.08em', marginBottom: 8 }}>{standoutLabel}</p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
-              {standout.map(s => (
-                <span key={s} style={{ fontSize: 13.5, color: '#efe6d2', padding: '6px 12px', borderRadius: 999, border: '1px solid rgba(226,192,100,0.45)', background: 'rgba(8,6,14,0.55)', lineHeight: 1.35 }}>{s}</span>
-              ))}
-            </div>
-          </div>
-        )}
-        {closeNote && (
-          <p style={{ fontSize: 13.5, color: 'rgba(226,192,100,0.9)', lineHeight: 1.55, marginBottom: 24 }}>{closeNote}</p>
-        )}
-        <button
-          onClick={onCta}
-          style={{
-            display: 'inline-flex', alignItems: 'center', gap: 8,
-            padding: '14px 32px', borderRadius: 14, border: 'none', cursor: 'pointer',
-            background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
-            color: '#fff', fontSize: 15, fontWeight: 700, letterSpacing: '0.02em',
-            boxShadow: '0 0 40px rgba(139,92,246,0.45)',
-          }}
-        >
-          {cta}
-        </button>
-      </div>
-    </div>
-  )
-}
-
 // ── 메인 ─────────────────────────────────────────────────────────────────────
 export default function ResultHero({ lang }: { lang: Lang }) {
   return (
@@ -174,7 +122,9 @@ function ResultHeroInner({ lang }: { lang: Lang }) {
   const previewId = searchParams.get('preview')
   const restoreCode = searchParams.get('r')
   const [result, setResult] = useState<HexacoResult | null>(null)
+  const [answers, setAnswers] = useState<Record<string, number> | undefined>(undefined)
   const [saved, setSaved] = useState(false)
+  const [toast, setToast] = useState('')
   const [awakening, setAwakening] = useState(!previewId && !restoreCode)
 
   useEffect(() => {
@@ -194,6 +144,7 @@ function ResultHeroInner({ lang }: { lang: Lang }) {
     if (restoreCode && !restored) { router.replace(paths.test); return }
     if (restored) {
       sessionStorage.setItem(answersKey, JSON.stringify(restored))
+      setAnswers(restored)
       setResult(scoreHexaco(restored))
       return
     }
@@ -202,6 +153,7 @@ function ResultHeroInner({ lang }: { lang: Lang }) {
     try {
       const answers = JSON.parse(raw) as Record<string, number>
       const r = scoreHexaco(answers)
+      setAnswers(answers)
       setResult(r)
       if (!saved) {
         setSaved(true)
@@ -232,27 +184,60 @@ function ResultHeroInner({ lang }: { lang: Lang }) {
     router.push(paths.report + previewSuffix)
   }
 
+  function flash(msg: string) {
+    setToast(msg)
+    setTimeout(() => setToast(''), 2200)
+  }
+
+  const name = detail?.name ?? primary.name
+
+  async function share() {
+    if (!previewId) trackHexaco('hexaco_share', { archetype_primary: primary.id, from: 'profile' }).catch(() => {})
+    const url = `${window.location.origin}${paths.share(primary.id)}`
+    if (navigator.share) {
+      try { await navigator.share({ title: t.shareTitle(name), text: detail?.tagline ?? name, url }) } catch { /* 사용자가 공유 창을 닫음 */ }
+    } else if (await copyText(url, t.shareLabel)) flash(t.flashShare)
+  }
+
+  async function saveCard() {
+    if (!previewId) trackHexaco('hexaco_card_save', { archetype_primary: primary.id, from: 'profile' }).catch(() => {})
+    const r = await saveArchetypeCard(lang, primary.id, t.shareTitle(name))
+    if (r === 'saved') flash(t.flashCardSaved)
+    else if (r === 'failed') flash(t.flashCardFail)
+  }
+
+  async function compare() {
+    trackHexaco('hexaco_compare_create', { archetype_primary: primary.id, from: 'profile' }).catch(() => {})
+    const r = await shareCompare(result!, paths.compare, t.shareTitle(name), t.compareLabel)
+    if (r === 'nolink') flash(t.flashNoLink)
+    else if (r === 'copied') flash(t.flashCompare)
+  }
+
   return (
     <>
       {awakening && <AwakeningScreen messages={t.loading} onDone={() => setAwakening(false)} />}
-      <main>
-        <ArchetypeHero
-          id={primary.id}
-          name={detail?.name ?? primary.name}
-          // 영어판은 이름 자체가 영문이라 보조 표기를 생략
-          nameEn={lang === 'ko' ? detail?.nameEn : undefined}
-          tagline={detail?.tagline}
-          daily={detail?.daily}
-          // 중간이 아닌 요인 중 가장 치우친 2개 (모두 중간이면 비워 둠 — 억지로 뽑지 않음)
-          standout={previewId ? [] : getDistinguishingTraits(result, CONTENT[lang].personalize).slice(0, 2)}
-          standoutLabel={t.standout}
-          eyebrow={isLowSignal(result) ? t.yourArchetypeLow : t.yourArchetype}
-          cta={t.cta}
-          onCta={goToReport}
-          // 1·2위가 거의 붙어 있으면 두 번째 원형도 함께 알림 (미리보기 제외)
-          closeNote={!previewId && isCloseCall(result) ? (isExactTie(result) ? t.tieWith : t.closeTo)(archetypes[result.secondary.id]?.name ?? result.secondary.name) : undefined}
-        />
-      </main>
+      {toast && (
+        <div role="status" style={{
+          position: 'fixed', top: 76, left: '50%', transform: 'translateX(-50%)', zIndex: 60,
+          maxWidth: 'calc(100% - 32px)', padding: '10px 16px', borderRadius: 12, fontSize: 15, textAlign: 'center',
+          background: 'rgba(20,16,30,0.96)', border: '1px solid rgba(200,168,75,0.35)', color: '#fff',
+        }}>{toast}</div>
+      )}
+      <CharacterProfile
+        lang={lang}
+        result={result}
+        detail={detail}
+        // 미리보기(?preview=)는 가짜 점수라 내 응답 칸을 숨김
+        personalized={previewId ? null : personalizeResult(result, CONTENT[lang].personalize, answers)}
+        factorLabel={CONTENT[lang].personalize.factorLabel}
+        eyebrow={isLowSignal(result) ? t.yourArchetypeLow : t.yourArchetype}
+        // 1·2위가 거의 붙어 있으면 두 번째 원형도 함께 알림 (미리보기 제외)
+        closeNote={!previewId && isCloseCall(result) ? (isExactTie(result) ? t.tieWith : t.closeTo)(archetypes[result.secondary.id]?.name ?? result.secondary.name) : undefined}
+        onCta={goToReport}
+        onShare={share}
+        onSaveCard={saveCard}
+        onCompare={previewId ? undefined : compare}
+      />
     </>
   )
 }

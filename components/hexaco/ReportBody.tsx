@@ -7,7 +7,8 @@ import { personalizeResult, PersonalizedResult, isCloseCall, isExactTie } from '
 import CareerPreview, { saveCareerPick } from '@/components/career/CareerPreview'
 import type { CareerPreviewData } from '@/lib/career/sample-excerpt'
 import { CONTENT, PATHS, STORAGE, type Lang } from '@/lib/i18n'
-import { COMPARE_PENDING_KEY, decodeCompareCode, encodeCompareCode } from '@/lib/compare'
+import { COMPARE_PENDING_KEY, decodeCompareCode } from '@/lib/compare'
+import { copyText, saveArchetypeCard, shareCompare } from '@/components/hexaco/result-share'
 import Link from 'next/link'
 import { trackHexaco, initScrollDepthTracking, isAdminSim } from '@/lib/analytics'
 import ResultFeedback from '@/components/ResultFeedback'
@@ -62,7 +63,7 @@ const KO = {
   stickyCta: '진로 리포트 견본 보기',
   // 구매 화면 주소 — 있으면 버튼이 그리로 이동, 없으면(영어판) 출시 알림 신청
   buyHref: '/career' as string | null,
-  backToHero: '← 원형 이미지로 돌아가기',
+  backToHero: '← 원형 프로필로 돌아가기',
   interpTitle: '원형 소개',
   archetypeCommonNote: '같은 원형이 나온 모든 사람에게 똑같이 보이는 일반 소개예요. 내 응답에서 나온 이야기는 위 “왜 이 원형인가요?”와 아래 6요인을 봐 주세요.',
   skewNote: '48문항 대부분에 같은 답을 골랐어요. 같은 답이 많으면 응답 습관이 점수에 크게 반영돼, 여섯 요인이 함께 높거나 낮게 나올 수 있어요. 결과가 나와 다르게 느껴지면 문항마다 평소의 나를 떠올리며 다시 해 보세요.',
@@ -82,6 +83,7 @@ const KO = {
   closeNoteLow: (a: string, b: string) => `이번 응답에서 ${w(a, '과/와')} ${b}는 거의 같은 거리였어요. 여섯 요인이 모두 중간이라 어느 쪽도 나를 뚜렷하게 설명한다고 보기는 어려워요.`,
   tieNote: (a: string, b: string) => `이번 응답에서 ${w(a, '과/와')} ${b}는 똑같은 거리였어요. 같은 거리의 원형이 더 있을 수도 있어서, 맨 위 이름은 미리 정해 둔 규칙(조건이 더 많은 원형 우선, 같으면 목록 순서)으로 하나를 보여 준 거예요. 원형 이름보다 아래 6요인 점수를 중심으로 읽어 주세요.`,
   factorsTitle: 'HEXACO 요인 프로파일',
+  factorsLink: '6가지 요인이 각각 무엇인지 보기 →',
   scoreNote: '점수는 요인별 8문항 응답의 평균(1~5)이에요. 3이 중간이고, 다른 사람과 비교한 순위(백분위)는 아니에요. HEXACO는 학술 연구에서 널리 쓰이는 성격 모델이고, 이 48문항과 22가지 원형은 CORE TRAIT가 그 모델을 바탕으로 직접 만든 것으로 아직 대규모 검증 전이에요. 결과는 나를 이해하는 참고 자료이며 진단이나 중요한 결정의 유일한 근거로 쓰지 말아 주세요.',
   tipTitle: '오늘의 실천 팁',
   feedbackTitle: '결과 평가',
@@ -137,7 +139,7 @@ const T: Record<Lang, typeof KO> = {
     stickyLine: (name: string) => `⬡ Your full ${bare(name)} report · Coming soon`,
     stickyCta: 'Get notified at launch',
     buyHref: null,
-    backToHero: '← Back to your archetype card',
+    backToHero: '← Back to your archetype profile',
     interpTitle: 'About this archetype',
     archetypeCommonNote: 'This is a general introduction that everyone with this archetype sees. For what came from your own answers, see “Why this archetype?” above and the six factors below.',
     skewNote: 'You chose the same answer for most of the 48 questions. When that happens, answering habits can shape the scores a lot, so all six factors may come out high or low together. If the result doesn’t feel like you, try again, thinking about how you usually are for each question.',
@@ -157,6 +159,7 @@ const T: Record<Lang, typeof KO> = {
     closeNoteLow: (a: string, b: string) => `${a} and ${mid(b)} were almost equally close this time. With all six factors in the middle range, neither one clearly describes you.`,
     tieNote: (a: string, b: string) => `${a} and ${mid(b)} were exactly as close this time. Other archetypes may be just as close, so the name at the top was picked by a fixed rule (more defining factors first, then list order). Read the six factor scores below rather than the archetype name.`,
     factorsTitle: 'HEXACO factor profile',
+    factorsLink: 'What each of the six factors means →',
     scoreNote: 'Each score is the average (1–5) of your answers to that factor’s 8 questions. 3 is the midpoint — it isn’t a ranking against other people (percentile). HEXACO is a personality model widely used in academic research; these 48 questions and 22 archetypes were created by CORE TRAIT based on that model and haven’t been validated at scale yet. Use your result as a way to understand yourself, not as a diagnosis or the only basis for an important decision.',
     tipTitle: 'Try this today',
     feedbackTitle: 'Rate your result',
@@ -186,17 +189,6 @@ const T: Record<Lang, typeof KO> = {
 }
 
 const FACTORS: HexacoFactor[] = ['H', 'E', 'X', 'A', 'C', 'O']
-
-// 복사 — 인스타·카톡 앱 안의 브라우저처럼 복사가 막힌 환경에서는 직접 복사할 수 있게 주소를 보여줌
-async function copyText(text: string, label: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    window.prompt(label, text)
-    return false
-  }
-}
 
 // 결과 리포트 — 한국어(/hexaco-result/report)·영어(/en/result/report) 공용
 export default function ReportBody({ lang, career }: { lang: Lang; career?: CareerPreviewData }) {
@@ -300,38 +292,18 @@ function HexacoReportInner({ lang, career }: { lang: Lang; career?: CareerPrevie
   // 스토리용 세로 카드 — 휴대폰에서는 공유 창(사진 저장·인스타 등), PC에서는 파일로 내려받기
   async function saveCard(id: string, name: string) {
     if (!previewId) trackHexaco('hexaco_card_save', { archetype_primary: id }).catch(() => {})
-    try {
-      const res = await fetch(`/archetypes/story/${lang}/${id}.jpg`)
-      if (!res.ok) throw new Error(String(res.status))
-      const blob = await res.blob()
-      const file = new File([blob], `core-trait-${id}.jpg`, { type: 'image/jpeg' })
-      const touch = window.matchMedia('(pointer: coarse)').matches
-      if (touch && navigator.canShare?.({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: t.shareTitle(name) }) } catch { /* 사용자가 공유 창을 닫음 */ }
-        return
-      }
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url; a.download = file.name
-      document.body.appendChild(a); a.click(); a.remove()
-      URL.revokeObjectURL(url)
-      flash(t.flashCardSaved)
-    } catch {
-      flash(t.flashCardFail)
-    }
+    const r = await saveArchetypeCard(lang, id, t.shareTitle(name))
+    if (r === 'saved') flash(t.flashCardSaved)
+    else if (r === 'failed') flash(t.flashCardFail)
   }
 
   // 친구와 비교하기 — 원형과 6요인 점수만 담은 링크 (응답 전체는 넣지 않음)
   async function shareCompareLink(name: string) {
-    const code = result ? encodeCompareCode(result) : null
-    if (!code) { flash(t.flashNoLink); return }
-    if (!previewId) trackHexaco('hexaco_compare_create', { archetype_primary: result!.primary.id }).catch(() => {})
-    const url = `${window.location.origin}${paths.compare}?f=${code}`
-    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
-      try { await navigator.share({ title: t.shareTitle(name), text: t.shareTitle(name), url }) } catch { /* 사용자가 공유 창을 닫음 */ }
-      return
-    }
-    if (await copyText(url, t.compare)) flash(t.flashCompare)
+    if (!result) { flash(t.flashNoLink); return }
+    if (!previewId) trackHexaco('hexaco_compare_create', { archetype_primary: result.primary.id }).catch(() => {})
+    const r = await shareCompare(result, paths.compare, t.shareTitle(name), t.compare)
+    if (r === 'nolink') flash(t.flashNoLink)
+    else if (r === 'copied') flash(t.flashCompare)
   }
 
   async function copyMyResultLink() {
@@ -416,8 +388,8 @@ function HexacoReportInner({ lang, career }: { lang: Lang; career?: CareerPrevie
 
     <main className="min-h-screen flex flex-col items-center" style={{ paddingBottom: 120 }}>
 
-      {/* 헤더 카드 */}
-      <div style={{ width: '100%', maxWidth: 480, padding: '28px 20px 0' }}>
+      {/* 헤더 카드 — 위 고정 메뉴(64px)에 돌아가기 버튼이 가리지 않게 (2026-12-15) */}
+      <div style={{ width: '100%', maxWidth: 480, padding: '84px 20px 0' }}>
         <button
           onClick={() => router.push(paths.result + (previewSuffix || (restoreCode ? `?r=${restoreCode}` : '')))}
           style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(200,168,75,0.85)', fontSize: 13.5, padding: '0 0 16px', display: 'flex', alignItems: 'center', gap: 6 }}
@@ -576,6 +548,7 @@ function HexacoReportInner({ lang, career }: { lang: Lang; career?: CareerPrevie
           <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.62)', lineHeight: 1.65, marginTop: 16, paddingTop: 12, borderTop: '1px solid rgba(200,168,75,0.15)' }}>
             {t.scoreNote}
           </p>
+          <Link href={paths.factors} style={{ display: 'inline-block', marginTop: 10, padding: '6px 0', fontSize: 14, fontWeight: 700, color: 'rgba(226,192,100,0.95)', textDecoration: 'underline', textUnderlineOffset: 4 }}>{t.factorsLink}</Link>
         </Tome>
 
         {/* 실천 팁 */}
