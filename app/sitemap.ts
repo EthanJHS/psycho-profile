@@ -18,6 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     ...pair(PATHS.ko.home, PATHS.en.home, 'weekly', 1),
     ...pair(PATHS.ko.test, PATHS.en.test, 'monthly', 0.9),
+    ...pair(PATHS.ko.factors, PATHS.en.factors, 'monthly', 0.6),
     { url: `${SITE_URL}/career`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
     ...Object.keys(ARCHETYPE_DETAILS).flatMap(id => pair(PATHS.ko.share(id), PATHS.en.share(id), 'monthly', 0.7)),
     { url: `${SITE_URL}${PATHS.ko.privacy}`, lastModified: now, changeFrequency: 'yearly', priority: 0.2 },
