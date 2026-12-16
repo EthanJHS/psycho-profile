@@ -10,6 +10,8 @@ export const metadata: Metadata = {
 }
 
 const REFUND_VERSION = '2026-10-15'
+// 묶음 문구 정정 — 이용약관 제11조에 맞춰 적용일 7일 전부터 알림. 적용일이 지나면 3번 본문을 새 문구로 바꾸고 REFUND_VERSION을 올린다 (2026-12-16)
+const NEXT_REFUND_DATE = '2026-12-23'
 const LINE = 'rgba(200,160,48,0.22)'
 
 function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
@@ -34,6 +36,13 @@ export default function RefundPage() {
           CORE CAREER 진로 리포트(탐색 {formatWon(PRICES.find)} · 향상 {formatWon(PRICES.do)} · 묶음 {formatWon(PRICES.both)})의 환불 기준입니다.
           진로 리포트는 결제 후 추가 질문에 답하면 바로 만들어지는 디지털 콘텐츠예요. 무료 원형 검사와 결제 화면의 안내로 내용을 미리 확인할 수 있어요.
         </p>
+
+        <section aria-label="환불 정책 변경 안내" style={{ border: '1px solid rgba(226,192,100,0.45)', borderRadius: 12, padding: '14px 16px', margin: '0 0 24px', background: 'rgba(200,160,48,0.07)', fontSize: 14, color: MUTED, lineHeight: 1.8 }}>
+          <p style={{ fontWeight: 700, color: TEXT, marginBottom: 6 }}>변경 안내 (2026-12-16 공지 · {NEXT_REFUND_DATE} 적용)</p>
+          <p>3번 &ldquo;묶음 상품&rdquo;의 설명을 실제 제공 방식에 맞게 고쳐요. 묶음은 처음부터 종합 리포트 한 편으로 제공되어 왔고, 환불 기준은 바뀌지 않아요.</p>
+          <p style={{ marginTop: 6 }}>바뀌기 전: &ldquo;탐색+향상 묶음은 한 번의 추가 질문으로 두 리포트가 함께 만들어져요.&rdquo;</p>
+          <p>바뀐 뒤: &ldquo;탐색+향상 묶음은 한 번의 추가 질문으로 탐색과 향상 내용을 담은 종합 리포트 한 편이 만들어져요.&rdquo;</p>
+        </section>
 
         <Section n={1} title="전액 환불">
           <ul style={{ margin: 0, paddingLeft: 20 }}>

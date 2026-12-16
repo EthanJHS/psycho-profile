@@ -9,6 +9,8 @@ export const metadata: Metadata = {
 }
 
 const TERMS_VERSION = '2026-10-15'
+// 묶음 문구 정정 — 제11조에 따라 적용일 7일 전부터 알림. 적용일이 지나면 제3조 본문을 새 문구로 바꾸고 TERMS_VERSION을 올린다 (2026-12-16)
+const NEXT_TERMS_DATE = '2026-12-23'
 const LINE = 'rgba(200,160,48,0.22)'
 
 function Article({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
@@ -28,6 +30,13 @@ export default function TermsPage() {
       <article style={{ maxWidth: 720, margin: '0 auto' }}>
         <p style={{ fontSize: 11, fontWeight: 700, color: GOLD, letterSpacing: '0.2em', marginBottom: 8 }}>TERMS OF SERVICE</p>
         <h1 style={{ fontFamily: 'var(--font-serif), serif', fontSize: 28, fontWeight: 700, color: TEXT, marginBottom: 24 }}>이용약관</h1>
+
+        <section aria-label="약관 변경 안내" style={{ border: '1px solid rgba(226,192,100,0.45)', borderRadius: 12, padding: '14px 16px', margin: '0 0 24px', background: 'rgba(200,160,48,0.07)', fontSize: 14, color: MUTED, lineHeight: 1.8 }}>
+          <p style={{ fontWeight: 700, color: TEXT, marginBottom: 6 }}>약관 변경 안내 (2026-12-16 공지 · {NEXT_TERMS_DATE} 적용)</p>
+          <p>제3조 둘째 문단의 묶음 상품 설명을 실제 제공 방식에 맞게 고칩니다. 묶음 상품은 처음부터 탐색과 향상 내용을 담은 종합 리포트 한 편으로 제공되어 왔으며, 제공 내용·가격·환불 조건은 바뀌지 않습니다.</p>
+          <p style={{ marginTop: 6 }}>바뀌기 전: &ldquo;한 번의 결제로 하나의 리포트(묶음은 탐색·향상 리포트 각각 하나)가 만들어집니다.&rdquo;</p>
+          <p>바뀐 뒤: &ldquo;한 번의 결제로 하나의 리포트가 만들어집니다. 묶음은 추가 질문에 한 번 답하면 탐색과 향상 내용을 담은 종합 리포트 한 편이 만들어집니다.&rdquo;</p>
+        </section>
 
         <Article n={1} title="목적">
           <p>이 약관은 {OPERATOR}(이하 &lsquo;운영자&rsquo;)가 제공하는 CORE TRAIT 서비스(core-trait.com, 이하 &lsquo;서비스&rsquo;)의 이용 조건과 절차, 운영자와 이용자의 권리·의무를 정합니다.</p>
