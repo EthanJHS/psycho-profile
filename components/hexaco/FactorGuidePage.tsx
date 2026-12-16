@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { HexacoFactor } from '@/lib/scoring-hexaco'
 import { CONTENT, PATHS, type Lang } from '@/lib/i18n'
 import { FACTOR_GUIDE } from '@/lib/factor-guide'
+import GuideResultLink from '@/components/hexaco/GuideResultLink'
 import { GOLD_BRIGHT, GOLD_BUTTON, GOLD_SOFT, INK, MUTED, FAINT, TEXT } from '@/lib/theme'
 
 // HEXACO 6요인 안내 페이지 — 한국어(/hexaco)·영어(/en/hexaco) 공용 (2026-12-15)
@@ -67,6 +68,7 @@ export default function FactorGuidePage({ lang }: { lang: Lang }) {
   return (
     <main style={{ background: INK, minHeight: '100svh', padding: '96px 20px 72px' }}>
       <div style={{ maxWidth: 720, margin: '0 auto' }}>
+        <GuideResultLink lang={lang} place="top" />
         <p style={{ ...H2, marginBottom: 10 }}>{t.eyebrow}</p>
         <h1 style={{ fontFamily: 'var(--font-serif), serif', fontSize: 'clamp(28px, 7vw, 38px)', fontWeight: 700, color: TEXT, lineHeight: 1.25, letterSpacing: '-0.01em', textWrap: 'balance' }}>{t.title}</h1>
         <p style={{ fontSize: 16, color: MUTED, lineHeight: 1.8, marginTop: 16 }}>{t.intro}</p>
@@ -137,10 +139,13 @@ export default function FactorGuidePage({ lang }: { lang: Lang }) {
         </section>
 
         <div style={{ marginTop: 32, textAlign: 'center' }}>
-          <Link href={`${PATHS[lang].test}?start=1`} style={{ display: 'block', width: '100%', maxWidth: 420, margin: '0 auto', padding: '16px', borderRadius: 14, background: GOLD_BUTTON, color: '#1a1206', fontSize: 16, fontWeight: 800, textDecoration: 'none' }}>
-            {t.cta}
-          </Link>
-          <p style={{ fontSize: 13, color: FAINT, marginTop: 8 }}>{t.ctaNote}</p>
+          {/* 결과에서 들어왔으면 "내 결과로 돌아가기", 직접 들어왔으면 검사 시작 */}
+          <GuideResultLink lang={lang} place="bottom">
+            <Link href={`${PATHS[lang].test}?start=1`} style={{ display: 'block', width: '100%', maxWidth: 420, margin: '0 auto', padding: '16px', borderRadius: 14, background: GOLD_BUTTON, color: '#1a1206', fontSize: 16, fontWeight: 800, textDecoration: 'none' }}>
+              {t.cta}
+            </Link>
+            <p style={{ fontSize: 13, color: FAINT, marginTop: 8 }}>{t.ctaNote}</p>
+          </GuideResultLink>
         </div>
       </div>
     </main>

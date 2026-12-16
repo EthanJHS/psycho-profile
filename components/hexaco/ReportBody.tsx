@@ -8,7 +8,8 @@ import CareerPreview, { saveCareerPick } from '@/components/career/CareerPreview
 import type { CareerPreviewData } from '@/lib/career/sample-excerpt'
 import { CONTENT, PATHS, STORAGE, type Lang } from '@/lib/i18n'
 import { COMPARE_PENDING_KEY, decodeCompareCode } from '@/lib/compare'
-import { copyText, saveArchetypeCard, shareCompare } from '@/components/hexaco/result-share'
+import { copyText, saveArchetypeCard, shareCompare, shareLink, isDone } from '@/components/hexaco/result-share'
+import { saveResultReturn, scrollToSaved, takeReportFocus, takeResultReturn } from '@/lib/result-return'
 import Link from 'next/link'
 import { trackHexaco, initScrollDepthTracking, isAdminSim } from '@/lib/analytics'
 import ResultFeedback from '@/components/ResultFeedback'
@@ -95,7 +96,7 @@ const KO = {
   preparingTitle: '진로 리포트는 출시 준비 중이에요',
   preparingBody: '열리면 가장 먼저 알려드릴게요. 아래 “내 결과 링크 복사”로 지금 결과를 저장해 두면, 출시 후 질문을 처음부터 다시 풀지 않고 이어갈 수 있어요.',
   share: '원형 공유하기',
-  saveCard: '이미지로 저장 (스토리용)',
+  saveCard: '원형 카드 저장 (스토리용)',
   compare: '친구와 비교하기',
   flashCompare: '비교 링크를 복사했습니다 — 친구에게 보내 보세요',
   compareNote: '비교 링크에는 내 원형과 6요인 점수만 담겨요. 친구가 검사하면 두 사람의 결과를 나란히 볼 수 있어요.',
@@ -170,7 +171,7 @@ const T: Record<Lang, typeof KO> = {
     preparingTitle: 'The full report is on its way',
     preparingBody: 'We’ll let you know as soon as it’s ready. Save your result with “Copy my result link” below so you won’t need to retake the test.',
     share: 'Share my archetype',
-    saveCard: 'Save as image (for Stories)',
+    saveCard: 'Save archetype card (for Stories)',
     compare: 'Compare with a friend',
     flashCompare: 'Comparison link copied — send it to a friend',
     compareNote: 'The comparison link includes only your archetype and six factor scores. Once your friend takes the test, you’ll see both results side by side.',
@@ -265,6 +266,14 @@ function HexacoReportInner({ lang, career }: { lang: Lang; career?: CareerPrevie
     }
   }, [router, previewId, restoreCode, ARCHETYPE_DETAILS, texts, paths, answersKey])
 
+  // 프로필의 "왜 ○○일까?"로 들어왔으면 그 칸으로, 6요인 안내에서 돌아왔으면 읽던 위치로 (2026-12-16)
+  useEffect(() => {
+    if (!result) return
+    const y = takeResultReturn()
+    if (y != null) { scrollToSaved(y); return }
+    if (takeReportFocus() === 'why') requestAnimationFrame(() => document.getElementById('report-why')?.scrollIntoView({ block: 'start' }))
+  }, [result])
+
   // 봉인 챕터가 화면에 보이면 하단 고정 버튼을 숨김 (같은 버튼 중복 노출 방지)
   useEffect(() => {
     const el = document.getElementById('sealed-chapters')
@@ -279,20 +288,23 @@ function HexacoReportInner({ lang, career }: { lang: Lang; career?: CareerPrevie
     setTimeout(() => setToast(''), 2200)
   }
 
+  // 집계는 이 기기에서 방금 끝낸 검사만 — 미리보기·결과 링크(?r=) 복원은 세지 않음.
+  // 누른 순간은 *_attempt, 실제로 보내거나 저장했을 때만 완료 이벤트 (2026-12-16)
+  const counted = !previewId && !restoreCode
   async function shareArchetype(id: string, name: string, tagline?: string) {
-    if (!previewId) trackHexaco('hexaco_share', { archetype_primary: id }).catch(() => {})
-    const url = `${window.location.origin}${paths.share(id)}`
-    if (navigator.share) {
-      try { await navigator.share({ title: t.shareTitle(name), text: tagline ?? name, url }) } catch { /* 사용자가 공유 창을 닫음 */ }
-    } else {
-      if (await copyText(url, t.share)) flash(t.flashShare)
-    }
+    const meta = { archetype_primary: id, from: 'report' }
+    if (counted) trackHexaco('hexaco_share_attempt', meta).catch(() => {})
+    const r = await shareLink(`${window.location.origin}${paths.share(id)}`, t.shareTitle(name), tagline ?? name, t.share)
+    if (counted && isDone(r)) trackHexaco('hexaco_share', { ...meta, method: r }).catch(() => {})
+    if (r === 'copied') flash(t.flashShare)
   }
 
   // 스토리용 세로 카드 — 휴대폰에서는 공유 창(사진 저장·인스타 등), PC에서는 파일로 내려받기
   async function saveCard(id: string, name: string) {
-    if (!previewId) trackHexaco('hexaco_card_save', { archetype_primary: id }).catch(() => {})
+    const meta = { archetype_primary: id, from: 'report' }
+    if (counted) trackHexaco('hexaco_card_attempt', meta).catch(() => {})
     const r = await saveArchetypeCard(lang, id, t.shareTitle(name))
+    if (counted && isDone(r)) trackHexaco('hexaco_card_save', { ...meta, method: r }).catch(() => {})
     if (r === 'saved') flash(t.flashCardSaved)
     else if (r === 'failed') flash(t.flashCardFail)
   }
@@ -300,8 +312,10 @@ function HexacoReportInner({ lang, career }: { lang: Lang; career?: CareerPrevie
   // 친구와 비교하기 — 원형과 6요인 점수만 담은 링크 (응답 전체는 넣지 않음)
   async function shareCompareLink(name: string) {
     if (!result) { flash(t.flashNoLink); return }
-    if (!previewId) trackHexaco('hexaco_compare_create', { archetype_primary: result.primary.id }).catch(() => {})
+    const meta = { archetype_primary: result.primary.id, from: 'report' }
+    if (counted) trackHexaco('hexaco_compare_attempt', meta).catch(() => {})
     const r = await shareCompare(result, paths.compare, t.shareTitle(name), t.compare)
+    if (counted && isDone(r)) trackHexaco('hexaco_compare_create', { ...meta, method: r }).catch(() => {})
     if (r === 'nolink') flash(t.flashNoLink)
     else if (r === 'copied') flash(t.flashCompare)
   }
@@ -319,7 +333,7 @@ function HexacoReportInner({ lang, career }: { lang: Lang; career?: CareerPrevie
   }, [previewId])
 
   function onUnlockClick(source: 'sticky' | 'chapter' | 'sample') {
-    if (!previewId && result) trackHexaco('hexaco_unlock_click', { source, archetype_primary: result.primary.id }).catch(() => {})
+    if (counted && result) trackHexaco('hexaco_unlock_click', { source, archetype_primary: result.primary.id }).catch(() => {})
   }
 
   if (!result) {
@@ -437,6 +451,7 @@ function HexacoReportInner({ lang, career }: { lang: Lang; career?: CareerPrevie
 
         {/* 왜 이 원형인가 + 구분하는 특징 — 내 응답에서 나온 이야기를 원형 공통 소개보다 먼저 (2026-10-29) */}
         {personalized && (
+          <div id="report-why" style={{ scrollMarginTop: 76 }}>
           <Tome label={t.whyTitle} accent="gold">
             {/* 48문항 대부분 같은 답 — 응답 습관 영향 안내 (모두 중간이면 아래 lowSignal 안내가 대신함) */}
             {personalized.answerSkew && !personalized.lowSignal && (
@@ -460,6 +475,7 @@ function HexacoReportInner({ lang, career }: { lang: Lang; career?: CareerPrevie
               </div>
             )}
           </Tome>
+          </div>
         )}
 
         {/* 원형 소개 — 같은 원형이면 누구에게나 같은 공통 문구 (개인 결과와 구분) */}
@@ -548,7 +564,7 @@ function HexacoReportInner({ lang, career }: { lang: Lang; career?: CareerPrevie
           <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.62)', lineHeight: 1.65, marginTop: 16, paddingTop: 12, borderTop: '1px solid rgba(200,168,75,0.15)' }}>
             {t.scoreNote}
           </p>
-          <Link href={paths.factors} style={{ display: 'inline-block', marginTop: 10, padding: '6px 0', fontSize: 14, fontWeight: 700, color: 'rgba(226,192,100,0.95)', textDecoration: 'underline', textUnderlineOffset: 4 }}>{t.factorsLink}</Link>
+          <Link href={paths.factors} onClick={saveResultReturn} style={{ display: 'inline-block', marginTop: 10, padding: '6px 0', fontSize: 14, fontWeight: 700, color: 'rgba(226,192,100,0.95)', textDecoration: 'underline', textUnderlineOffset: 4 }}>{t.factorsLink}</Link>
         </Tome>
 
         {/* 실천 팁 */}
@@ -572,8 +588,9 @@ function HexacoReportInner({ lang, career }: { lang: Lang; career?: CareerPrevie
           <div id="sealed-chapters" style={{ scrollMarginTop: 16, borderRadius: 16, border: '1px solid rgba(200,168,75,0.25)', background: 'rgba(8,6,14,0.97)', padding: '22px 16px 20px', marginBottom: 16 }}>
             <CareerPreview data={career} mode="result" id="result-career" onEvent={e => {
               if (previewId) return
-              if (e.type === 'concern') trackHexaco('hexaco_concern_select', { concern: e.concern }).catch(() => {})
-              else if (e.type === 'sample') trackHexaco('hexaco_sample_view', { stage: e.stage, plan: e.plan }).catch(() => {})
+              // 결과 링크(?r=) 복원은 집계하지 않음 — 상품 고르기(CTA)는 그대로 동작
+              if (e.type === 'concern') { if (!restoreCode) trackHexaco('hexaco_concern_select', { concern: e.concern }).catch(() => {}) }
+              else if (e.type === 'sample') { if (!restoreCode) trackHexaco('hexaco_sample_view', { stage: e.stage, plan: e.plan }).catch(() => {}) }
               else {
                 // 마지막으로 고른 상품을 기억 — 결과 화면으로 돌아와도 그 상품에서 시작 (2026-12-10)
                 saveCareerPick(e.stage, e.plan)

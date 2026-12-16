@@ -139,15 +139,13 @@ def make_story(a, lang):
     for line in wrap(d, quote, bf, W - 200)[:3]:
         center(y, line, bf, GOLD_L); y += 60
 
-    # 특징 3개 — 한 줄씩. 마름모는 글꼴에 없는 경우가 있어 직접 그림
-    y += 28
-    for trait in d0['traits'][:3]:
-        f2 = fit(d, trait, lambda z: small_font(lang, z), 32, W - 260, 24)
-        tw, gap, r = text_w(d, trait, f2), 20, 7
-        x0 = (W - (tw + gap + r * 2)) / 2
-        cy = y + f2.size * 0.62
-        d.polygon([(x0 + r, cy - r), (x0 + r * 2, cy), (x0 + r, cy + r), (x0, cy)], fill=GOLD)
-        d.text((x0 + r * 2 + gap, y), trait, font=f2, fill=(214, 206, 190)); y += 52
+    # 키워드 — 결과 화면의 "#키워드"와 같은 목록 전체를 한 줄에 둘씩 (2026-12-16: 화면은 4개, 카드는 예전 3개라 서로 달랐음)
+    y += 30
+    tags = [f'#{k}' for k in d0['traits']]
+    f2 = small_font(lang, 32)
+    for i in range(0, len(tags), 2):
+        line = '    '.join(tags[i:i + 2])
+        center(y, line, fit(d, line, lambda z: small_font(lang, z), 32, W - 200, 22), (214, 206, 190)); y += 54
 
     d.line((W // 2 - 60, H - 190, W // 2 + 60, H - 190), fill=GOLD, width=2)
     center(H - 160, '나는 어떤 원형일까?' if lang == 'ko' else 'What’s your archetype?', small_font(lang, 34), PARCH)

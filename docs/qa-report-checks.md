@@ -77,7 +77,20 @@ node scripts/qa/report-mutation.mjs
 | "중간 범위" 안내가 판정 기준과 같음 (2.5 초과 3.5 미만, 3.5 이상 높은 쪽·2.5 이하 낮은 쪽, 한·영) | 3.5인 사람이 "중간인데 왜 ○○ 쪽?"으로 헷갈림 |
 | 프로필 막대의 수준 판정·중간 띠가 HIGH/LOW_THRESHOLD를 그대로 씀 (정적 확인) | 막대 표시와 판정이 어긋남 |
 
-`scripts/qa/report-mutation.mjs`: 임시 사본에서 리포트·무료 결과·원형 문구·견본·상품·대비 코드를 일부러 망가뜨려(34가지) 위 검사가 실제로 잡는지 확인. 2026-12-15 기준 34/34. 서류 장 변이는 장 배치 줄(`chapters.push(...(focus === 'interview' ? …))`)을 대상으로 한다. 버전 변이는 파일의 현재 `REPORT_VERSION` 값을 읽어 `-x`를 붙이므로 버전을 올려도 "건너뜀"이 생기지 않음.
+## 결과 검토 수정분(12/16) — `scripts/qa/result-fixes-1216.ts` (7개, 2026-12-16)
+| 검사 | 실패하면 |
+|---|---|
+| 실천 팁 근거(getPracticalTipBasis) = 실제로 고른 팁 (무작위 3,000건 + 현자 X낮음·O높음 조합, 전부 3, H 2.5·3.5·2.625 경계, 한·영). 조합이면 두 요인의 실제 수준, 단일이면 가장 치우친 비중간 요인 | 화면의 "무엇을 바탕으로 골랐는지"가 실제 규칙과 다름 |
+| 성장 안내에 "가장 치우친 요인" 고정 문구 없음, 근거 요인·방향 → 6요인 양 끝 이름 (정적) | 조합 팁일 때 틀린 설명 |
+| 결과 첫 화면: 동률이면 1위 이름으로 tieWith(받침 조사), 근접이면 2위 이름으로 closeTo, 미리보기는 없음 (정적) | 동률·근접 안내의 이름이 뒤바뀜 |
+| isDone: shared·copied·saved만 완료, cancelled·failed·prompted·nolink는 아님 (실행) | 취소·실패가 완료로 집계됨 |
+| 결과 첫 화면·상세 결과: 누를 때 *_attempt, hexaco_share·card_save·compare_create는 isDone일 때만, counted = !previewId && !restoreCode (정적) | 공유 지표가 부풀거나 미리보기·결과 링크가 집계됨 |
+| 진로 견본 탭(탐색·향상)은 setSampleTab만, 상품(plan)을 바꾸지 않음 (정적) | 견본만 봤는데 고른 상품이 바뀜 |
+| 공유 카드 생성 스크립트가 traits 전부를 #키워드로 (정적) | 카드 키워드가 3개로 잘림 |
+
+- 한계: 카드 이미지 파일(public/archetypes/story/*) 자체는 검사하지 않는다. traits를 바꾸면 `scripts/generate_share_images.py`를 다시 돌려야 한다
+
+`scripts/qa/report-mutation.mjs`: 임시 사본에서 리포트·무료 결과·원형 문구·견본·상품·대비 코드를 일부러 망가뜨려(41가지) 위 검사가 실제로 잡는지 확인. 2026-12-16 기준 41/41. 서류 장 변이는 장 배치 줄(`chapters.push(...(focus === 'interview' ? …))`)을 대상으로 한다. 버전 변이는 파일의 현재 `REPORT_VERSION` 값을 읽어 `-x`를 붙이므로 버전을 올려도 "건너뜀"이 생기지 않음.
 
 ## 문구를 바꿀 때 (개인 성격 분석툴 창)
 1. `lib/career/report-content.ts`(또는 `jobs.ts`·`majors.ts`의 리포트에 나오는 문구)를 고친다

@@ -1,14 +1,18 @@
 'use client'
 
-import { useEffect, useState, Suspense } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { scoreHexaco, HexacoResult } from '@/lib/scoring-hexaco'
 import { saveHexacoResult, trackHexaco } from '@/lib/analytics'
 import { decodeHexacoAnswers } from '@/lib/hexaco-encoding'
 import { CONTENT, HEXACO_VERSION_BY_LANG, PATHS, STORAGE, type Lang } from '@/lib/i18n'
-import { isCloseCall, isExactTie, isLowSignal, personalizeResult } from '@/lib/personalize-result'
+import { getPracticalTipBasis, isCloseCall, isExactTie, isLowSignal, personalizeResult } from '@/lib/personalize-result'
+import { COMPARE_PENDING_KEY, decodeCompareCode } from '@/lib/compare'
+import { PICK_KEY, parseCareerPick } from '@/lib/career/pick'
+import { PLAN_INFO, STAGE_LABEL } from '@/lib/career/products'
+import { scrollToSaved, setReportFocus, takeResultReturn } from '@/lib/result-return'
 import CharacterProfile from '@/components/hexaco/CharacterProfile'
-import { saveArchetypeCard, shareCompare, copyText } from '@/components/hexaco/result-share'
+import { saveArchetypeCard, shareCompare, shareLink, isDone } from '@/components/hexaco/result-share'
 
 // 결과 첫 화면(각성 로딩 → 원형 히어로) — 한국어(/hexaco-result)·영어(/en/result) 공용
 const KO = {
@@ -16,7 +20,8 @@ const KO = {
   yourArchetype: '나와 가장 가까운 원형',
   yourArchetypeLow: '응답과 가장 가까운 원형 · 여섯 요인 모두 중간',
   closeTo: (name: string) => `거의 같은 거리에 ${name}도 있어요`,
-  tieWith: (name: string) => `${name}도 똑같은 거리예요 · 같은 거리의 원형이 더 있을 수 있어요`,
+  // 1·2위가 똑같은 거리 — 맨 위 이름은 동률 규칙으로 고른 하나일 뿐임을 이름 바로 아래에서 알림 (2026-12-16)
+  tieWith: (name: string) => `여러 원형이 똑같이 가까워요. ${name}${hasBatchim(name) ? '은' : '는'} 그중 하나예요.`,
   shareTitle: (name: string) => `나는 ${name}`,
   flashShare: '공유 링크를 복사했습니다',
   flashCardSaved: '카드 이미지를 저장했습니다',
@@ -35,7 +40,7 @@ const T: Record<Lang, typeof KO> = {
     yourArchetype: 'Your closest archetype',
     yourArchetypeLow: 'Closest to your answers · all six factors mid-range',
     closeTo: (name: string) => `${name} is almost as close`,   // 문장 첫머리라 The 그대로
-    tieWith: (name: string) => `${name} is exactly as close · other archetypes may be too`,
+    tieWith: (name: string) => `Several archetypes are exactly as close. ${name} is one of them.`,
     shareTitle: (name: string) => `I got ${name}. What are you?`,
     flashShare: 'Share link copied',
     flashCardSaved: 'Card image saved',
@@ -45,6 +50,16 @@ const T: Record<Lang, typeof KO> = {
     shareLabel: 'Share my archetype',
     compareLabel: 'Compare with a friend',
   },
+}
+
+const hasBatchim = (w: string) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0 }
+// 같은 응답으로 이미 한 번 본 결과면 각성 로딩을 다시 보여 주지 않음 (안내 페이지에서 돌아올 때 "다시 분석"처럼 보이지 않게)
+const AWAKENED_KEY = 'ct_awakened'
+
+// 이 탭에 저장된 값 읽기 (서버 렌더에서는 null)
+const noSubscribe = () => () => {}
+function useSessionValue(key: string): string | null {
+  return useSyncExternalStore(noSubscribe, () => { try { return sessionStorage.getItem(key) } catch { return null } }, () => null)
 }
 
 // ── 각성 로딩 화면 ────────────────────────────────────────────────────────────
@@ -126,6 +141,22 @@ function ResultHeroInner({ lang }: { lang: Lang }) {
   const [saved, setSaved] = useState(false)
   const [toast, setToast] = useState('')
   const [awakening, setAwakening] = useState(!previewId && !restoreCode)
+  const returnY = useRef<number | null>(null)
+  // 각성 로딩을 보일지는 화면을 열 때 한 번만 정함 (저장 상태가 바뀌어 아래 효과가 다시 돌아도 바뀌지 않게)
+  const awakeDecided = useRef(false)
+
+  // 다음 행동 — 친구가 보낸 비교 링크로 검사했으면 그 비교, 아니면 검사 전에 고른 진로 리포트(한국어) (미리보기 제외)
+  // 초대가 있으면 상품 선택은 화면에서만 뒤로 미루고 저장값은 그대로 둔다
+  const pendingCode = useSessionValue(COMPARE_PENDING_KEY)
+  const pickRaw = useSessionValue(PICK_KEY)
+  const invite = !previewId && decodeCompareCode(pendingCode) ? `${paths.compare}?f=${pendingCode}` : undefined
+  const p = !previewId && !invite && lang === 'ko' ? parseCareerPick(pickRaw) : null
+  const pick = p ? { label: `${STAGE_LABEL[p.stage]} · ${PLAN_INFO[p.plan].name}`, href: `/career?stage=${p.stage}&plan=${p.plan}` } : undefined
+
+  // 안내 페이지에서 돌아왔으면 읽던 위치로
+  useEffect(() => {
+    if (result && returnY.current != null) { scrollToSaved(returnY.current); returnY.current = null }
+  }, [result])
 
   useEffect(() => {
     if (previewId && archetypes[previewId]) {
@@ -143,6 +174,7 @@ function ResultHeroInner({ lang }: { lang: Lang }) {
     const restored = restoreCode ? decodeHexacoAnswers(restoreCode) : null
     if (restoreCode && !restored) { router.replace(paths.test); return }
     if (restored) {
+      returnY.current = takeResultReturn()
       sessionStorage.setItem(answersKey, JSON.stringify(restored))
       setAnswers(restored)
       setResult(scoreHexaco(restored))
@@ -153,6 +185,13 @@ function ResultHeroInner({ lang }: { lang: Lang }) {
     try {
       const answers = JSON.parse(raw) as Record<string, number>
       const r = scoreHexaco(answers)
+      if (!awakeDecided.current) {
+        awakeDecided.current = true
+        const back = takeResultReturn()
+        if (back != null || sessionStorage.getItem(AWAKENED_KEY) === raw) setAwakening(false)
+        else sessionStorage.setItem(AWAKENED_KEY, raw)
+        returnY.current = back
+      }
       setAnswers(answers)
       setResult(r)
       if (!saved) {
@@ -179,8 +218,12 @@ function ResultHeroInner({ lang }: { lang: Lang }) {
   const detail = archetypes[primary.id]
   const previewSuffix = previewId ? `?preview=${previewId}` : restoreCode ? `?r=${restoreCode}` : ''
 
-  function goToReport() {
-    if (!previewId && !restoreCode) trackHexaco('hexaco_report_click', { archetype_primary: primary.id }).catch(() => {})
+  // 집계는 이 기기에서 방금 끝낸 검사만 — 미리보기·결과 링크(?r=) 복원은 세지 않음
+  const counted = !previewId && !restoreCode
+
+  function goToReport(from: 'cta' | 'why' = 'cta') {
+    if (counted) trackHexaco('hexaco_report_click', { archetype_primary: primary.id, from }).catch(() => {})
+    if (from === 'why') setReportFocus('why')
     router.push(paths.report + previewSuffix)
   }
 
@@ -191,24 +234,29 @@ function ResultHeroInner({ lang }: { lang: Lang }) {
 
   const name = detail?.name ?? primary.name
 
+  // 누른 순간은 *_attempt, 실제로 보내거나 저장했을 때만 완료 이벤트 — 취소·실패는 완료로 세지 않음 (2026-12-16)
   async function share() {
-    if (!previewId) trackHexaco('hexaco_share', { archetype_primary: primary.id, from: 'profile' }).catch(() => {})
-    const url = `${window.location.origin}${paths.share(primary.id)}`
-    if (navigator.share) {
-      try { await navigator.share({ title: t.shareTitle(name), text: detail?.tagline ?? name, url }) } catch { /* 사용자가 공유 창을 닫음 */ }
-    } else if (await copyText(url, t.shareLabel)) flash(t.flashShare)
+    const meta = { archetype_primary: primary.id, from: 'profile' }
+    if (counted) trackHexaco('hexaco_share_attempt', meta).catch(() => {})
+    const r = await shareLink(`${window.location.origin}${paths.share(primary.id)}`, t.shareTitle(name), detail?.tagline ?? name, t.shareLabel)
+    if (counted && isDone(r)) trackHexaco('hexaco_share', { ...meta, method: r }).catch(() => {})
+    if (r === 'copied') flash(t.flashShare)
   }
 
   async function saveCard() {
-    if (!previewId) trackHexaco('hexaco_card_save', { archetype_primary: primary.id, from: 'profile' }).catch(() => {})
+    const meta = { archetype_primary: primary.id, from: 'profile' }
+    if (counted) trackHexaco('hexaco_card_attempt', meta).catch(() => {})
     const r = await saveArchetypeCard(lang, primary.id, t.shareTitle(name))
+    if (counted && isDone(r)) trackHexaco('hexaco_card_save', { ...meta, method: r }).catch(() => {})
     if (r === 'saved') flash(t.flashCardSaved)
     else if (r === 'failed') flash(t.flashCardFail)
   }
 
   async function compare() {
-    trackHexaco('hexaco_compare_create', { archetype_primary: primary.id, from: 'profile' }).catch(() => {})
+    const meta = { archetype_primary: primary.id, from: 'profile' }
+    if (counted) trackHexaco('hexaco_compare_attempt', meta).catch(() => {})
     const r = await shareCompare(result!, paths.compare, t.shareTitle(name), t.compareLabel)
+    if (counted && isDone(r)) trackHexaco('hexaco_compare_create', { ...meta, method: r }).catch(() => {})
     if (r === 'nolink') flash(t.flashNoLink)
     else if (r === 'copied') flash(t.flashCompare)
   }
@@ -231,9 +279,13 @@ function ResultHeroInner({ lang }: { lang: Lang }) {
         personalized={previewId ? null : personalizeResult(result, CONTENT[lang].personalize, answers)}
         factorLabel={CONTENT[lang].personalize.factorLabel}
         eyebrow={isLowSignal(result) ? t.yourArchetypeLow : t.yourArchetype}
-        // 1·2위가 거의 붙어 있으면 두 번째 원형도 함께 알림 (미리보기 제외)
-        closeNote={!previewId && isCloseCall(result) ? (isExactTie(result) ? t.tieWith : t.closeTo)(archetypes[result.secondary.id]?.name ?? result.secondary.name) : undefined}
-        onCta={goToReport}
+        // 1·2위가 똑같으면 동률 안내, 거의 붙어 있으면 두 번째 원형도 함께 알림 (미리보기 제외)
+        closeNote={previewId || !isCloseCall(result) ? undefined : isExactTie(result) ? t.tieWith(name) : t.closeTo(archetypes[result.secondary.id]?.name ?? result.secondary.name)}
+        tipBasis={previewId ? undefined : getPracticalTipBasis(result)}
+        invite={invite}
+        pick={pick}
+        onWhy={() => goToReport('why')}
+        onCta={() => goToReport('cta')}
         onShare={share}
         onSaveCard={saveCard}
         onCompare={previewId ? undefined : compare}

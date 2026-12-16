@@ -26,6 +26,7 @@ import './free-result'
 import './archetype-trust'
 import './sample-preview'
 import './factor-guide'
+import './result-fixes-1216'
 
 type Stage = 'high' | 'college' | 'jobseeker' | 'worker'
 type Plan = 'find' | 'do' | 'both'

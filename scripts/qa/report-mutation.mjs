@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 
 const ROOT = process.cwd()
-const COPY = ['lib', 'app/api/career', 'app/career', 'components/career', 'components/hexaco', 'supabase/migrations', 'scripts/qa']
+const COPY = ['lib', 'app/api/career', 'app/career', 'components/career', 'components/hexaco', 'supabase/migrations', 'scripts/qa', 'scripts/generate_share_images.py']
 const RC = 'lib/career/report-content.ts'
 
 // 찾을 문자열에는 줄바꿈을 넣지 않는다 (파일이 CRLF·LF 어느 쪽이어도 맞도록)
@@ -48,6 +48,13 @@ const MUTANTS = [
   { name: '6요인 안내에 단정 표현', file: 'lib/factor-guide.ts', edits: [["asks: '사람들 앞에 나서기, 어울리기, 분위기 띄우기'", "asks: '반드시 사람들 앞에 나서기, 어울리기, 분위기 띄우기'"]], expect: '금지어' },
   { name: '중간 범위 안내를 경계 흐린 옛 문구로', file: 'components/hexaco/FactorGuidePage.tsx', edits: [['2.5보다 크고 3.5보다 작으면 중간 범위로 봐요(3.5 이상은 높은 쪽, 2.5 이하는 낮은 쪽).', '대략 2.5~3.5 사이는 중간 범위로 봐요.']], expect: '중간 범위' },
   { name: '프로필 중간 띠를 판정 기준과 다르게', file: 'components/hexaco/CharacterProfile.tsx', edits: [['pos(HIGH_THRESHOLD) - pos(LOW_THRESHOLD)', 'pos(3.6) - pos(LOW_THRESHOLD)']], expect: '결과 프로필 막대' },
+  { name: '실천 팁 근거의 방향을 반대로 (12/16)', file: 'lib/personalize-result.ts', edits: [["dir: result.scores.raw[top] >= 3 ? 'high' : 'low'", "dir: result.scores.raw[top] >= 3 ? 'low' : 'high'"]], expect: '실천 팁 근거' },
+  { name: '성장 안내를 "가장 치우친 요인" 고정 문구로', file: 'components/hexaco/CharacterProfile.tsx', edits: [["growthNote: '이번 응답에서 눈에 띈 성향을 바탕으로 고른 제안이에요.',", "growthNote: '내 응답에서 가장 치우친 요인을 바탕으로 골랐어요.',"]], expect: '성장 안내' },
+  { name: '동률 안내에 2위 이름', file: 'components/hexaco/ResultHero.tsx', edits: [['isExactTie(result) ? t.tieWith(name)', 'isExactTie(result) ? t.tieWith(archetypes[result.secondary.id]?.name ?? name)']], expect: '결과 첫 화면 안내' },
+  { name: '공유 취소도 완료로 셈', file: 'components/hexaco/result-share.ts', edits: [["r === 'shared' || r === 'copied' || r === 'saved'", "r === 'shared' || r === 'copied' || r === 'saved' || r === 'cancelled'"]], expect: '공유 완료 판정' },
+  { name: '상세 결과 공유 완료를 판정 없이 기록', file: 'components/hexaco/ReportBody.tsx', edits: [["if (counted && isDone(r)) trackHexaco('hexaco_share',", "if (counted) trackHexaco('hexaco_share',"]], expect: '공유·카드·비교 이벤트' },
+  { name: '견본 탭이 상품까지 바꿈', file: 'components/career/CareerPreview.tsx', edits: [['onClick={() => setSampleTab(p)}', 'onClick={() => { setSampleTab(p); setPlan(p) }}']], expect: '견본 탭' },
+  { name: '공유 카드 키워드를 앞 3개로 자름', file: 'scripts/generate_share_images.py', edits: [["for k in d0['traits']]", "for k in d0['traits'][:3]]"]], expect: '공유 카드' },
   { name: '열람할 때마다 다시 조립 (저장본 무시)', file: 'app/api/career/[id]/route.ts', edits: [['if (!data.report && data.scores)', 'if (data.scores)']], expect: '발급 리포트 고정' },
 ]
 

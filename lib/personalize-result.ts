@@ -4,7 +4,7 @@ import { PERSONALIZE_KO } from './personalize-text-ko'
 // 결과 개인화 — 어떤 문구를 고를지는 여기서 한 번만 정하고, 문구 자체는 언어별 파일에 둔다
 // (한국어: lib/personalize-text-ko.ts, 영어: lib/en/personalize-text.ts)
 
-type Dir = 'high' | 'low'
+export type Dir = 'high' | 'low'
 type HighLow = Record<HexacoFactor, Record<Dir, string>>
 
 export interface PersonalizeText {
@@ -104,21 +104,30 @@ const COMBO_RULES = [
 ] as const satisfies readonly { key: string; a: readonly [HexacoFactor, Dir]; b: readonly [HexacoFactor, Dir] }[]
 export type ComboKey = typeof COMBO_RULES[number]['key']
 
-function comboTip(raw: Record<HexacoFactor, number>, t: PersonalizeText): string | null {
+// 실천 팁을 어떤 규칙·요인으로 골랐는지 — 화면의 "무엇을 바탕으로 골랐는지" 안내가 실제 규칙과 어긋나지 않게 (2026-12-16)
+export type TipBasis = { kind: 'low' } | { kind: 'combo' | 'single'; factors: { f: HexacoFactor; dir: Dir }[] }
+function comboRule(raw: Record<HexacoFactor, number>) {
   const dev = (f: HexacoFactor, d: Dir) => (d === 'high' ? raw[f] - 3 : 3 - raw[f])
-  const matched = COMBO_RULES
+  return COMBO_RULES
     .filter(c => level(raw[c.a[0]]) === c.a[1] && level(raw[c.b[0]]) === c.b[1])
-    .sort((x, y) => (dev(y.a[0], y.a[1]) + dev(y.b[0], y.b[1])) - (dev(x.a[0], x.a[1]) + dev(x.b[0], x.b[1])))
-  return matched[0] ? t.comboTips[matched[0].key] : null
+    .sort((x, y) => (dev(y.a[0], y.a[1]) + dev(y.b[0], y.b[1])) - (dev(x.a[0], x.a[1]) + dev(x.b[0], x.b[1])))[0] ?? null
+}
+const topFactor = (raw: Record<HexacoFactor, number>) =>
+  FACTORS.reduce((best, f) => (Math.abs(raw[f] - 3) > Math.abs(raw[best] - 3) ? f : best))
+
+export function getPracticalTipBasis(result: HexacoResult): TipBasis {
+  if (isLowSignal(result)) return { kind: 'low' }
+  const c = comboRule(result.scores.raw)
+  if (c) return { kind: 'combo', factors: [{ f: c.a[0], dir: c.a[1] }, { f: c.b[0], dir: c.b[1] }] }
+  const top = topFactor(result.scores.raw)
+  return { kind: 'single', factors: [{ f: top, dir: result.scores.raw[top] >= 3 ? 'high' : 'low' }] }
 }
 
 export function getPracticalTip(result: HexacoResult, t: PersonalizeText = PERSONALIZE_KO): string {
   if (isLowSignal(result)) return t.lowSignalTip
-  const combo = comboTip(result.scores.raw, t)
-  if (combo) return combo
-  const top = FACTORS.reduce((best, f) =>
-    Math.abs(result.scores.raw[f] - 3) > Math.abs(result.scores.raw[best] - 3) ? f : best,
-  )
+  const c = comboRule(result.scores.raw)
+  if (c) return t.comboTips[c.key]
+  const top = topFactor(result.scores.raw)
   return t.growthTips[top][result.scores.raw[top] >= 3 ? 'high' : 'low']
 }
 

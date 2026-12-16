@@ -9,6 +9,7 @@ import type { Plan } from '@/lib/paid-v2/items'
 import { PRICES, formatWon } from '@/lib/career/pricing'
 import { STAGE_LABEL, PLAN_INFO, PRODUCT_COPY, COMMON_CHAPTERS, type SellableStage } from '@/lib/career/products'
 import type { CareerPreviewData } from '@/lib/career/sample-excerpt'
+import { PICK_KEY, parseCareerPick } from '@/lib/career/pick'
 import { RenderBlock } from '@/components/career/ReportView'
 import { GOLD, GOLD_BRIGHT, GOLD_SOFT, TEXT, MUTED, FAINT, GOLD_BUTTON } from '@/lib/theme'
 
@@ -27,18 +28,8 @@ export type CareerPreviewEvent =
   | { type: 'sample'; stage: SellableStage; plan: 'find' | 'do' }
   | { type: 'cta'; stage: SellableStage; plan: Plan }
 
-// 무료 검사 전에 판매 페이지에서 고른 상품 — 검사를 마친 뒤 그 상품으로 돌아갈 수 있게 이 탭에 기억 (2026-11-26)
-const PICK_KEY = 'pp_career_pick'
-export function saveCareerPick(stage: SellableStage, plan: Plan) {
-  try { sessionStorage.setItem(PICK_KEY, `${stage}-${plan}`) } catch { /* 저장 못 해도 진행 */ }
-}
-export function parseCareerPick(raw: string | null): { stage: SellableStage; plan: Plan } | null {
-  const [s, p] = (raw ?? '').split('-')
-  return STAGES.includes(s as SellableStage) && PLANS.includes(p as Plan) ? { stage: s as SellableStage, plan: p as Plan } : null
-}
-export function readCareerPick() {
-  try { return parseCareerPick(sessionStorage.getItem(PICK_KEY)) } catch { return null }
-}
+// 고른 상품 기억 — lib/career/pick.ts로 옮김 (기존 import 경로 유지용 재수출)
+export { saveCareerPick, parseCareerPick, readCareerPick } from '@/lib/career/pick'
 const noSubscribe = () => () => {}
 function useCareerPickRaw(): string | null {
   return useSyncExternalStore(noSubscribe, () => { try { return sessionStorage.getItem(PICK_KEY) } catch { return null } }, () => null)
@@ -62,6 +53,9 @@ export default function CareerPreview({ data, mode, onEvent, id = 'career-previe
   const [chosenStage, setChosenStage] = useState<SellableStage>(initialStage ?? 'jobseeker')
   const [chosenPlan, setChosenPlan] = useState<Plan>(initialPlan ?? 'find')
   const [touched, setTouched] = useState(false)
+  const [planPicked, setPlanPicked] = useState(false)          // 방문자가 상품 칸을 직접 눌렀는지
+  // 견본 탭은 "보는 내용"만 바꾼다 — 구매 상품·가격·질문 수·버튼 주소는 그대로 (2026-12-16)
+  const [sampleTab, setSampleTab] = useState<'find' | 'do' | null>(null)
   const [expanded, setExpanded] = useState(false)
   // 무료 결과 화면: 검사 전에 고른 상품이 있으면 돌아가는 길을 맨 위에
   const pick = parseCareerPick(useCareerPickRaw())
@@ -70,8 +64,10 @@ export default function CareerPreview({ data, mode, onEvent, id = 'career-previe
   const stage = !touched && returnPick ? returnPick.stage : chosenStage
   const plan = !touched && returnPick ? returnPick.plan : chosenPlan
   const setStage = (x: SellableStage) => { setTouched(true); setChosenPlan(plan); setChosenStage(x) }
-  const setPlan = (x: Plan) => { setTouched(true); setChosenStage(stage); setChosenPlan(x) }
-  const samplePlan: 'find' | 'do' = plan === 'do' ? 'do' : 'find'
+  // 상품을 직접 고르면 견본도 그 상품 내용으로 (묶음이면 보던 탭 유지)
+  const setPlan = (x: Plan) => { setTouched(true); setPlanPicked(true); setChosenStage(stage); setChosenPlan(x); if (x !== 'both') setSampleTab(null) }
+  const restorePick = () => { setTouched(false); setSampleTab(null) }
+  const samplePlan: 'find' | 'do' = sampleTab ?? (plan === 'do' ? 'do' : 'find')
   const excerpt = data.excerpts[`${stage}-${samplePlan}`]
   // "그냥 내 성격이 궁금했어요"를 고르면 진로 견본·가격은 접어 둔다 — 물어본 답에 맞게 화면을 바꿈
   const collapsed = mode === 'result' && concern === 'curious' && !expanded
@@ -94,9 +90,14 @@ export default function CareerPreview({ data, mode, onEvent, id = 'career-previe
     return () => io.disconnect()
   }, [collapsed])
 
+  // 고민 선택은 견본을 그 내용으로 바꾼다. 상품은 미리 고른 것도, 직접 고른 것도, 묶음도 없을 때만 추천으로 바꿈
+  // (검사 전에 고른 상품이나 묶음이 고민 칩 하나로 단품으로 바뀌지 않게, 2026-12-16)
   function pickConcern(c: Concern) {
     setConcern(c)
-    if (c !== 'curious') setPlan(c)
+    if (c !== 'curious') {
+      setSampleTab(c)
+      if (!returnPick && !planPicked && plan !== 'both') setChosenPlan(c)
+    }
     onEvent?.({ type: 'concern', concern: c })
   }
 
@@ -120,7 +121,7 @@ export default function CareerPreview({ data, mode, onEvent, id = 'career-previe
       {returnPick && touched && (returnPick.stage !== stage || returnPick.plan !== plan) ? (
         <p style={{ fontSize: 13, color: MUTED, marginBottom: 18 }}>
           먼저 고르셨던 리포트: {STAGE_LABEL[returnPick.stage]} · {PLAN_INFO[returnPick.plan].name}{' '}
-          <button type="button" onClick={() => setTouched(false)} style={{ background: 'none', border: 'none', padding: 0, color: GOLD_BRIGHT, fontSize: 13, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>
+          <button type="button" onClick={restorePick} style={{ background: 'none', border: 'none', padding: 0, color: GOLD_BRIGHT, fontSize: 13, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>
             그 리포트로 되돌리기
           </button>
         </p>
@@ -170,7 +171,7 @@ export default function CareerPreview({ data, mode, onEvent, id = 'career-previe
       <div ref={sampleRef} style={{ border: `1px solid ${GOLD_SOFT}`, borderRadius: 16, background: 'rgba(20,15,24,0.75)', overflow: 'hidden' }}>
         <div style={{ display: 'flex', borderBottom: `1px solid ${GOLD_SOFT}` }} role="tablist" aria-label="견본 종류">
           {(['find', 'do'] as const).map(p => (
-            <button key={p} type="button" role="tab" aria-selected={samplePlan === p} onClick={() => setPlan(p)} style={{
+            <button key={p} type="button" role="tab" aria-selected={samplePlan === p} onClick={() => setSampleTab(p)} style={{
               flex: 1, padding: '11px 0', fontSize: 13.5, cursor: 'pointer', border: 'none',
               borderBottom: `2px solid ${samplePlan === p ? GOLD_BRIGHT : 'transparent'}`,
               background: 'transparent', color: samplePlan === p ? TEXT : MUTED, fontWeight: samplePlan === p ? 800 : 500,
@@ -181,6 +182,10 @@ export default function CareerPreview({ data, mode, onEvent, id = 'career-previe
           <p style={{ fontSize: 11.5, fontWeight: 700, color: GOLD_BRIGHT, letterSpacing: '0.12em', marginBottom: 4 }}>
             가상 인물 견본 · {STAGE_LABEL[stage]} · {PLAN_INFO[samplePlan].name}{plan === 'both' ? ' (묶음에 들어가는 내용 중 일부)' : ''}
           </p>
+          {/* 단품을 고른 채 다른 견본을 보면, 지금 고른 상품에는 없는 내용이라고 알림 */}
+          {plan !== 'both' && samplePlan !== plan && (
+            <p style={{ fontSize: 12.5, color: MUTED, marginBottom: 6 }}>지금 고른 {PLAN_INFO[plan].name}에는 들어 있지 않은 내용이에요. 둘 다 받으려면 아래에서 묶음을 고르세요.</p>
+          )}
           {excerpt ? (
             <>
               <p style={{ fontSize: 14.5, fontWeight: 700, color: TEXT, lineHeight: 1.5 }}>{excerpt.who}</p>
