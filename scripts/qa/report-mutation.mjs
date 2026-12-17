@@ -55,6 +55,10 @@ const MUTANTS = [
   { name: '상세 결과 공유 완료를 판정 없이 기록', file: 'components/hexaco/ReportBody.tsx', edits: [["if (counted && isDone(r)) trackHexaco('hexaco_share',", "if (counted) trackHexaco('hexaco_share',"]], expect: '공유·카드·비교 이벤트' },
   { name: '견본 탭이 상품까지 바꿈', file: 'components/career/CareerPreview.tsx', edits: [['onClick={() => setSampleTab(p)}', 'onClick={() => { setSampleTab(p); setPlan(p) }}']], expect: '견본 탭' },
   { name: '공유 카드 키워드를 앞 3개로 자름', file: 'scripts/generate_share_images.py', edits: [["for k in d0['traits']]", "for k in d0['traits'][:3]]"]], expect: '공유 카드' },
+  { name: '직장인 하위권 판정을 목록 자리(rank)로 (12/17 순서 의존 회귀)', file: RC, edits: [["if (lo > cj.total / 2) return 'far'", "if (cj.rank > cj.total / 2) return 'far'"]], expect: '목록 순서와 무관' },
+  { name: '지금 직무 동점 구간 시작을 목록 자리로', file: 'lib/career/score.ts', edits: [['rankLo: 1 + allJobs.filter(x => x.score > m.score).length,', 'rankLo: idx + 1,']], expect: '목록 순서와 무관' },
+  { name: '모두 동점이어도 순위 번호 표시', file: RC, edits: [['if (lo === 1 && top === cj.total) return', 'if (false) return']], expect: '모두 동점이면' },
+  { name: '목록에 없는 직무를 하위권으로', file: RC, edits: [["if (!cj) return 'none'", "if (!cj) return 'far'"]], expect: '목록에 없는 직무' },
   { name: '열람할 때마다 다시 조립 (저장본 무시)', file: 'app/api/career/[id]/route.ts', edits: [['if (!data.report && data.scores)', 'if (data.scores)']], expect: '발급 리포트 고정' },
 ]
 

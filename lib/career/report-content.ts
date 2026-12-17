@@ -578,12 +578,36 @@ function decisionChapter(s: CareerScores, stage: LifeStage, focus: Focus, noBasi
 type WorkerDiag = 'burnout' | 'misfit' | 'environment' | 'feltMisfit' | 'stay'
 // 중요도 4 이상인데 2점 이상 덜 채워지는 가치만 "빈 곳"으로 봄
 const bigGapsOf = (s: CareerScores) => (s.values.gaps ?? []).filter(g => g.gap >= 2 && g.importance >= 4).slice(0, 3)
+// 지금 직무의 목록 안 위치 — 동점 구간(rankLo~rankHi) 전체가 한 구역 안에 있을 때만 그 구역으로 봄.
+// 구간이 경계를 걸치면 'unclear'(목록 순서로 판정이 갈리지 않게), 목록에 없으면 'none'(계산 불가 — 하위로 치지 않음)
+type CjPos = 'near' | 'upper' | 'middle' | 'far' | 'unclear' | 'none'
+const cjRange = (cj: NonNullable<CareerScores['currentJob']>) => ({ lo: cj.rankLo ?? cj.rank, hi: cj.rankHi ?? cj.rank })
+function cjPosition(s: CareerScores): CjPos {
+  const cj = s.currentJob
+  if (!cj) return 'none'
+  const { lo, hi: top } = cjRange(cj)
+  const quarter = Math.ceil(cj.total / 4)
+  if (top <= 5) return 'near'
+  if (top <= quarter) return 'upper'
+  if (lo > cj.total / 2) return 'far'
+  if (lo > quarter && top <= cj.total / 2) return 'middle'
+  return 'unclear'
+}
+// 순위 표기 — 동점이면 자리 번호 대신 구간, 모두 같으면 순위 없이
+function cjRankLabel(cj: NonNullable<CareerScores['currentJob']>): { long: string; short: string } {
+  const { lo, hi: top } = cjRange(cj)
+  if (lo === top) return { long: `${cj.total}개 직무 중 ${lo}번째예요.`, short: `${cj.total}개 중 ${lo}위` }
+  if (lo === 1 && top === cj.total) return { long: `${cj.total}개 직무 모두와 점수가 같아 순위를 매기지 않았어요.`, short: `${cj.total}개 모두 같은 점수` }
+  return { long: `${cj.total}개 직무 중 다른 ${top - lo}개 직무와 점수가 같아 ${lo}~${top}위에 해당해요.`, short: `${cj.total}개 중 ${lo}~${top}위 동점` }
+}
 function workerDiag(s: CareerScores): WorkerDiag {
   const d = s.modules.find?.dims ?? {}
   const cj = s.currentJob
-  // 직무 부적합은 본인이 느끼는 어긋남과 점수상 거리가 함께 있을 때만
-  const lowRank = cj ? cj.rank > cj.total / 2 : true
-  const veryLowRank = cj ? cj.rank > cj.total * 0.75 : false
+  const pos = cjPosition(s)
+  // 직무 부적합은 본인이 느끼는 어긋남과 점수상 거리가 함께 있을 때만.
+  // 점수상 거리는 동점 구간 전체가 하위 절반(하위 25%)일 때만 — 목록에 없거나 구간이 걸치면 근거로 쓰지 않음
+  const lowRank = pos === 'far'
+  const veryLowRank = !!cj && lowRank && cjRange(cj).lo > cj.total * 0.75
   if (hi(d.cynicism) && s.stress.level !== 'low') return 'burnout'
   if ((hi(d.misfit) && lowRank) || (veryLowRank && (d.misfit ?? 0) >= 3)) return 'misfit'
   if (bigGapsOf(s).length) return 'environment'
@@ -597,19 +621,27 @@ function workerFindChapters(s: CareerScores, focus: Focus): { chapters: Chapter[
   const bigGaps = bigGapsOf(s)
   const cj = s.currentJob
   const cjName = cj ? CAREER_JOBS.find(x => x.id === cj.id)!.name : null
-  const jobFits = cj ? cj.rank <= Math.ceil(cj.total / 4) : null
-  const lowRank = cj ? cj.rank > cj.total / 2 : true
+  const pos = cjPosition(s)
+  const lowRank = pos === 'far'
+  // 계산상 크게 어긋나지 않는다고 말할 수 있는 경우 (동점 구간 전체가 하위 절반 밖)
+  const calcClose = pos === 'near' || pos === 'upper' || pos === 'middle'
+  const NO_CALC = pos === 'none' ? '지금 직무가 목록에 없어 흥미와의 거리는 계산하지 못했어요' : '여러 직무와 점수가 같아 지금 직무가 맞는지 계산으로는 판단하기 어려워요'
+  const COMPARE_WEEK = '최근 한 주 동안 에너지가 남았던 업무와 가장 소모적이었던 업무를 하나씩 적어 비교해 보세요'
   type Key = WorkerDiag
   const key: Key = workerDiag(s)
   const gapNames = bigGaps.map(g => g.value).join('·') || '가치'
   const DIAG: Record<Key, { title: string; body: string; actions: string[] }> = {
     burnout: { title: '결정보다 회복이 먼저예요', body: '일에 대한 의미와 관심이 줄고 스트레스 신호도 함께 나타나요. 지친 상태에서 내린 결정은 "무엇이든 지금보다는 낫다"로 기울기 쉬워요. 큰 결정은 조금 회복한 뒤에 내리는 걸 권해요.', actions: ['2주 동안 퇴근 후와 주말에 일 생각을 끊는 시간을 정해 지켜 보세요', '지치게 만드는 원인이 업무량·사람·의미 중 어디에 가장 가까운지 적어 보세요', '회복된 뒤에도 같은 마음이라면, 그때 아래 추천 직무를 구체적으로 살펴보세요'] },
-    misfit: { title: '직무가 맞지 않을 가능성을 살펴볼 때예요', body: `${hi(d.misfit) ? '지금 직무가 맞지 않는다고 직접 답했고' : '맞지 않는다고 강하게 답하지는 않았지만'}, ${cj ? (hi(d.misfit) ? '흥미 응답과도 거리가 있는 편이에요' : '흥미·가치로 계산한 거리가 큰 편이에요') : '지금 직무가 목록에 없어 흥미와의 거리는 계산하지 못했어요'}. 다만 이 답만으로는 맞지 않는 것이 직무 자체인지, 지금 맡은 업무 구성이나 환경인지 구분할 수 없어요. 직무 전환을 결정하기 전에 무엇이 맞지 않는지부터 나눠 보세요.`, actions: ['지금 일에서 맞지 않는 것을 "업무 내용", "환경·사람", "조건(보상·시간)"으로 나눠 각각 적어 보세요', '업무 내용이 문제라면, 아래 추천 직무 중 지금 경력과 가장 가까운 하나를 골라 필요한 역량을 정리해 보세요', '옮기기 전에 사이드 프로젝트나 사내 겸직으로 그 일을 작게 먼저 해보세요'] },
+    // misfit은 동점 구간 전체가 하위 절반일 때만 나옴(workerDiag) → 지금 직무는 늘 목록에 있음
+    misfit: { title: '직무가 맞지 않을 가능성을 살펴볼 때예요', body: `${hi(d.misfit) ? '지금 직무가 맞지 않는다고 직접 답했고' : '맞지 않는다고 강하게 답하지는 않았지만'}, ${hi(d.misfit) ? '흥미 응답과도 거리가 있는 편이에요' : '흥미·가치로 계산한 거리가 큰 편이에요'}. 다만 이 답만으로는 맞지 않는 것이 직무 자체인지, 지금 맡은 업무 구성이나 환경인지 구분할 수 없어요. 직무 전환을 결정하기 전에 무엇이 맞지 않는지부터 나눠 보세요.`, actions: ['지금 일에서 맞지 않는 것을 "업무 내용", "환경·사람", "조건(보상·시간)"으로 나눠 각각 적어 보세요', '업무 내용이 문제라면, 아래 추천 직무 중 지금 경력과 가장 가까운 하나를 골라 필요한 역량을 정리해 보세요', '옮기기 전에 사이드 프로젝트나 사내 겸직으로 그 일을 작게 먼저 해보세요'] },
     environment: { title: '직무보다 환경이 문제일 수 있어요', body: `${hi(d.misfit)
       ? `지금 직무가 맞지 않는다고 답했는데, 응답을 보면 직무 자체보다 중요하게 여기는 ${w(gapNames, '이/가')} 채워지지 않는 쪽이 더 두드러져요.`
-      : `${!cj ? '' : lowRank ? '직무에도 아쉬운 점이 있지만 그보다 먼저, ' : '직무 자체는 크게 어긋나지 않지만, '}중요하게 여기는 ${w(gapNames, '이/가')} 지금 직장에서 채워지지 않고 있어요.`} 같은 직무라도 다른 조직에서는 만족도가 크게 달라질 수 있어요.`, actions: ['채워지지 않는 가치를 지금 자리에서 조금이라도 채울 방법이 있는지 먼저 대화해 보세요', '같은 직무의 다른 회사 공고를 보며 그 가치를 채워주는 환경인지 확인해 보세요', '면접을 볼 때 그 가치에 대해 직접 질문할 목록을 만들어 두세요'] },
-    feltMisfit: { title: '점수상으로는 가깝지만, 맞지 않다고 느끼고 있어요', body: '흥미와 가치로 계산하면 지금 직무와 크게 어긋나지 않지만, 직접은 맞지 않는다고 답했어요. 이번 응답만으로는 직무 자체, 맡은 업무 구성, 사람·조건 중 어느 쪽 때문인지 구분하기 어려워요. 옮기기 전에 원인부터 나눠 보세요.', actions: ['지금 일에서 맞지 않는 것을 "업무 내용", "환경·사람", "조건(보상·시간)"으로 나눠 각각 적어 보세요', '업무 내용이 문제라면, 지금 직무 안에서 업무 비중을 조정할 수 있는지 확인해 보세요', '환경이나 조건이 문제라면, 같은 직무의 다른 회사 공고에서 그 점이 다른지 확인해 보세요'] },
-    stay: { title: '지금 자리가 크게 어긋나 있지는 않아요', body: cj ? '지금 직무와 환경이 흥미·가치와 크게 부딪히지 않아요. 옮기기보다 지금 자리에서 역할과 방식을 조정하며 성장하는 쪽이 효율적일 수 있어요.' : '중요한 조건이 크게 비어 있지 않고, 직무가 맞지 않는다는 응답도 강하지 않아요. 지금 직무가 목록에 없어 흥미와의 거리는 계산하지 못했어요. 옮기기보다 지금 자리에서 역할과 방식을 조정하며 성장하는 쪽이 효율적일 수 있어요.', actions: ['지금 일에서 가장 즐거운 업무의 비중을 늘릴 방법을 한 가지 찾아보세요', '1년 뒤 되고 싶은 모습을 정하고 필요한 경험을 목록으로 만드세요', '추천 직무는 장기적인 선택지로 참고만 해 두세요'] },
+      : `${lowRank ? '직무에도 아쉬운 점이 있지만 그보다 먼저, ' : calcClose ? '직무 자체는 크게 어긋나지 않지만, ' : ''}중요하게 여기는 ${w(gapNames, '이/가')} 지금 직장에서 채워지지 않고 있어요.`} 같은 직무라도 다른 조직에서는 만족도가 크게 달라질 수 있어요.`, actions: ['채워지지 않는 가치를 지금 자리에서 조금이라도 채울 방법이 있는지 먼저 대화해 보세요', '같은 직무의 다른 회사 공고를 보며 그 가치를 채워주는 환경인지 확인해 보세요', '면접을 볼 때 그 가치에 대해 직접 질문할 목록을 만들어 두세요'] },
+    feltMisfit: { title: calcClose ? '점수상으로는 가깝지만, 맞지 않다고 느끼고 있어요' : '맞지 않다고 느끼는 이유부터 나눠 볼 때예요', body: `${calcClose ? '흥미와 가치로 계산하면 지금 직무와 크게 어긋나지 않지만, 직접은 맞지 않는다고 답했어요.' : `${NO_CALC}. 다만 지금 직무가 맞지 않는다고 직접 답했어요.`} 이번 응답만으로는 직무 자체, 맡은 업무 구성, 사람·조건 중 어느 쪽 때문인지 구분하기 어려워요. 옮기기 전에 원인부터 나눠 보세요.`, actions: ['지금 일에서 맞지 않는 것을 "업무 내용", "환경·사람", "조건(보상·시간)"으로 나눠 각각 적어 보세요', '업무 내용이 문제라면, 지금 직무 안에서 업무 비중을 조정할 수 있는지 확인해 보세요', '환경이나 조건이 문제라면, 같은 직무의 다른 회사 공고에서 그 점이 다른지 확인해 보세요'] },
+    // 제목·본문은 같은 상태(pos)에서 — 동점 구간이 걸치면 "어긋나지 않음"을 점수로 뒷받침하지 않음
+    stay: pos === 'unclear'
+      ? { title: '지금 하는 일이 맞는지는 계산으로 판단하기 어려워요', body: '이번 응답에서는 여러 직무의 점수가 비슷했어요. 중요한 조건이 크게 비어 있지 않고, 직무가 맞지 않는다는 응답도 강하지 않아요. 순위보다 실제로 일하며 느낀 차이에서 단서를 찾아보세요.', actions: [COMPARE_WEEK, '에너지가 남았던 업무의 비중을 지금 자리에서 늘릴 방법을 한 가지 찾아보세요', '추천 직무는 장기적인 선택지로 참고만 해 두세요'] }
+      : { title: '지금 자리가 크게 어긋나 있지는 않아요', body: calcClose ? '지금 직무와 환경이 흥미·가치와 크게 부딪히지 않아요. 옮기기보다 지금 자리에서 역할과 방식을 조정하며 성장하는 쪽이 효율적일 수 있어요.' : `중요한 조건이 크게 비어 있지 않고, 직무가 맞지 않는다는 응답도 강하지 않아요. ${pos === 'far' ? '흥미·가치 계산으로는 지금 직무와 거리가 있는 편이지만, 이것만으로 옮길 이유가 되지는 않아요' : '지금 직무가 목록에 없어 흥미와의 거리는 계산하지 못했어요'}. 옮기기보다 지금 자리에서 역할과 방식을 조정하며 성장하는 쪽이 효율적일 수 있어요.`, actions: ['지금 일에서 가장 즐거운 업무의 비중을 늘릴 방법을 한 가지 찾아보세요', '1년 뒤 되고 싶은 모습을 정하고 필요한 경험을 목록으로 만드세요', '추천 직무는 장기적인 선택지로 참고만 해 두세요'] },
   }
   let diag = DIAG[key]
   // 회복이 초점인데 진단이 번아웃이 아니면 — 진단은 그대로 보여 주되, 전환·이직 준비 행동은 회복 뒤로
@@ -621,11 +653,16 @@ function workerFindChapters(s: CareerScores, focus: Focus): { chapters: Chapter[
   const now: Block[] = [{ type: 'callout', tone: 'gold', title: diag.title, text: diag.body }]
   if (cj && cjName) {
     // 상대 순위는 목록 안의 비교일 뿐 — 실제 만족이나 원인을 직접 보여주지 않음
-    const fitText = cj.rank <= 5 ? '목록 안에서는 흥미·가치 응답과 가까운 쪽이에요.'
-      : jobFits ? '목록 안에서 상위권이에요.'
-      : !lowRank ? '목록 안에서 중간쯤이에요.'
-      : '목록 안에서는 흥미·가치 응답과 거리가 있는 쪽이에요.'
-    now.push({ type: 'text', text: `흥미와 가치 응답만으로 계산하면, 지금 직무인 ${w(cjName, '은/는')} ${cj.total}개 직무 중 ${cj.rank}번째예요. ${fitText} 같은 직무라도 맡은 업무와 회사에 따라 실제 만족은 크게 달라서, 이 순위만으로 맞다 안 맞다를 판단하지는 마세요.` })
+    // 점수에는 흥미·가치 외에 직무별 성향 주의(−0.15씩)도 들어감 — 이 직무에 실제로 적용된 것만 밝힘
+    const fitText: Record<Exclude<CjPos, 'none'>, string> = {
+      near: '목록 안에서는 흥미·가치 응답과 가까운 쪽이에요.',
+      upper: '목록 안에서 상위권이에요.',
+      middle: '목록 안에서 중간쯤이에요.',
+      far: '목록 안에서는 흥미·가치 응답과 거리가 있는 쪽이에요.',
+      unclear: '점수가 같은 직무가 많아서, 목록 안 위치로는 가깝다 멀다를 말하기 어려워요.',
+    }
+    const cautionText = cj.cautions?.length ? ` 이 직무에는 성향상 신경 쓸 점(${cj.cautions.join(' / ')})이 반영돼 점수가 조금 낮아졌어요.` : ''
+    now.push({ type: 'text', text: `흥미·가치 응답과 일부 성향별 주의 조건을 반영해 계산하면, 지금 직무인 ${w(cjName, '은/는')} ${cjRankLabel(cj).long} ${fitText[pos as Exclude<CjPos, 'none'>]}${cautionText} 같은 직무라도 맡은 업무와 회사에 따라 실제 만족은 크게 달라서, 이 순위만으로 맞다 안 맞다를 판단하지는 마세요.` })
   }
   if (gaps.length) {
     // 차이만이 아니라 중요도·충족도 원점수를 함께 — "5→3"과 "3→1"은 같은 차이라도 다른 상황
@@ -663,7 +700,7 @@ function workerFindChapters(s: CareerScores, focus: Focus): { chapters: Chapter[
   const picks = noBasis ? [] : jobPicks(s, cj?.id).slice(0, keepCurrent ? 3 : 5)
   const tie = noBasis ? 0 : Math.min(picks.length, nearTieCount(pickScores(s, cj?.id)))
   const jobBlocks: Block[] = []
-  if (cj && cjName) jobBlocks.push({ type: 'note', text: `지금 직무인 ${w(cjName, '은/는')} 이 목록에서 뺐어요(${cj.total}개 중 ${cj.rank}위). ${focus === 'recover' ? '지금은 회복이 우선이라 다른 직무는 참고로 세 개만 두었어요. 회복한 뒤에도 옮기고 싶다면 그때 비교해 보세요.' : focus === 'diagnose' ? '지금은 맞지 않는 원인을 먼저 나눠 보는 단계라, 다른 직무는 참고로 세 개만 두었어요.' : keepCurrent ? '지금은 같은 직무를 기준으로 보는 단계라, 다른 직무는 참고로 세 개만 보여 드려요.' : '아래는 옮긴다면 비교해 볼 후보예요.'}` })
+  if (cj && cjName) jobBlocks.push({ type: 'note', text: `지금 직무인 ${w(cjName, '은/는')} 이 목록에서 뺐어요(${cjRankLabel(cj).short}). ${focus === 'recover' ? '지금은 회복이 우선이라 다른 직무는 참고로 세 개만 두었어요. 회복한 뒤에도 옮기고 싶다면 그때 비교해 보세요.' : focus === 'diagnose' ? '지금은 맞지 않는 원인을 먼저 나눠 보는 단계라, 다른 직무는 참고로 세 개만 두었어요.' : keepCurrent ? '지금은 같은 직무를 기준으로 보는 단계라, 다른 직무는 참고로 세 개만 보여 드려요.' : '아래는 옮긴다면 비교해 볼 후보예요.'}` })
   if (noBasis) jobBlocks.push(...noBasisBlocks(s))
   else {
     if (unsplitInterest(s)) jobBlocks.push(unsplitBlock(s, picks))
@@ -1127,7 +1164,7 @@ function archetypeSceneChapter(s: CareerScores, archetypeName: string): Chapter 
 const RELATED_GROUP: Record<string, string> = { 'data-eng': '데이터', 'ml-eng': '데이터' }
 
 // 발급한 리포트에 함께 저장하는 문장 엔진 버전 — 문구·규칙을 바꾸면 올린다 (이미 발급된 리포트는 저장본 그대로)
-export const REPORT_VERSION = 'report-2026-12-07'
+export const REPORT_VERSION = 'report-2026-12-17'
 
 export function buildCareerReport(s: CareerScores, archetypeName: string): CareerReport {
   const stage = s.stage

@@ -169,7 +169,11 @@ export interface CareerScores {
   modules: Partial<Record<Goal, ReturnType<typeof scoreModule>>>
   jobs?: JobMatch[]            // 상위 8개만 저장
   majors?: MajorMatch[]        // 고등학생 탐색: 상위 8개
-  currentJob?: { id: string; rank: number; total: number; score: number; interestFit: number; valueFit: number }  // 직장인: 지금 직무의 적합도
+  // 직장인: 지금 직무의 적합도.
+  // rank는 정렬된 목록에서의 자리라 동점이면 직무 목록 순서에 따라 달라짐 → 판정에는 rankLo~rankHi(동점 구간)를 씀.
+  // rankLo = 1 + 점수가 더 높은 직무 수, rankHi = 점수가 같거나 높은 직무 수. cautions = 이 직무 점수에 실제로 반영된 성향 주의.
+  // (2026-12-17 이전에 저장된 점수에는 rankLo·rankHi·cautions가 없음)
+  currentJob?: { id: string; rank: number; rankLo?: number; rankHi?: number; total: number; score: number; interestFit: number; valueFit: number; cautions?: string[] }
   avoidEnv: string[]
 }
 
@@ -184,7 +188,15 @@ export function scoreCareer(stage: LifeStage, plan: Plan, a: Answers, hexaco: Re
   if (allJobs && stage === 'worker' && typeof a.currentJob === 'string') {
     const job = CAREER_JOBS.find(j => j.name === a.currentJob)
     const idx = job ? allJobs.findIndex(m => m.id === job.id) : -1
-    if (idx >= 0) currentJob = { id: allJobs[idx].id, rank: idx + 1, total: allJobs.length, score: allJobs[idx].score, interestFit: allJobs[idx].interestFit, valueFit: allJobs[idx].valueFit }
+    if (idx >= 0) {
+      const m = allJobs[idx]
+      currentJob = {
+        id: m.id, rank: idx + 1,
+        rankLo: 1 + allJobs.filter(x => x.score > m.score).length,
+        rankHi: allJobs.filter(x => x.score >= m.score).length,
+        total: allJobs.length, score: m.score, interestFit: m.interestFit, valueFit: m.valueFit, cautions: m.cautions,
+      }
+    }
   }
   const majors = interest && stage === 'high'
     ? matchMajors(interest.rel, interest.tags, Array.isArray(a.strongSubjects) ? (a.strongSubjects as string[]) : []).slice(0, 8)
