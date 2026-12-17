@@ -335,6 +335,9 @@ function OrdersSection({ orders, onChanged }: { orders: NonNullable<Stats['order
   const [plan, setPlan] = useState('find')
   const [link, setLink] = useState('')
   const [msg, setMsg] = useState('')
+  // 환불 결과는 최근 주문 표 바로 위에 — 위쪽 테스트 주문 칸에만 뜨면 실패해도 눈에 안 띔 (2026-12-17)
+  const [refundMsg, setRefundMsg] = useState<{ id: string; ok: boolean; text: string } | null>(null)
+  const [refunding, setRefunding] = useState<string | null>(null)
   async function createTestOrder() {
     setMsg(''); setLink('')
     const res = await fetch('/api/admin/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stage, plan }) })
@@ -347,10 +350,19 @@ function OrdersSection({ orders, onChanged }: { orders: NonNullable<Stats['order
     const memo = window.prompt('환불 사유 (고객에게 보이지 않음)', '고객 요청 환불')
     if (memo === null) return
     if (!window.confirm('이 주문을 환불할까요? 페이앱 결제가 취소되고 되돌릴 수 없어요.')) return
-    const res = await fetch(`/api/admin/orders/${id}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ memo }) })
-    const out = await res.json().catch(() => ({}))
-    setMsg(res.ok ? '환불 처리했어요' : `환불 실패: ${out.error ?? res.status}`)
-    onChanged()
+    setRefundMsg(null); setRefunding(id)
+    try {
+      const res = await fetch(`/api/admin/orders/${id}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ memo }) })
+      const out = await res.json().catch(() => ({}))
+      setRefundMsg(res.ok
+        ? { id, ok: true, text: '환불 처리했어요. 페이앱 판매자 사이트에서도 취소된 것을 확인해 주세요.' }
+        : { id, ok: false, text: `환불 실패: ${out.error ?? `HTTP ${res.status}`} — 페이앱 판매자 사이트에서 직접 취소하면 주문 상태도 자동으로 바뀌어요.` })
+    } catch {
+      setRefundMsg({ id, ok: false, text: '환불 요청을 보내지 못했어요(네트워크). 잠시 뒤 다시 시도하거나 페이앱 판매자 사이트에서 직접 취소해 주세요.' })
+    } finally {
+      setRefunding(null)
+      onChanged()
+    }
   }
   const sel: React.CSSProperties = { padding: '7px 10px', borderRadius: 8, background: 'rgba(255,255,255,0.05)', color: '#fff', border: '1px solid rgba(255,255,255,0.12)', fontSize: 12 }
   return (
@@ -378,6 +390,11 @@ function OrdersSection({ orders, onChanged }: { orders: NonNullable<Stats['order
       </div>
       <div style={card}>
         <CardTitle title="최근 주문" sub="최신 30건 · 주문 번호를 누르면 그 주문 화면이 이 탭에서 열려요" />
+        {refundMsg && (
+          <p role="status" style={{ fontSize: 12, margin: '0 0 10px', padding: '8px 10px', borderRadius: 8, lineHeight: 1.6, color: refundMsg.ok ? '#34d399' : '#fca5a5', background: refundMsg.ok ? 'rgba(52,211,153,0.08)' : 'rgba(248,113,113,0.08)', border: `1px solid ${refundMsg.ok ? 'rgba(52,211,153,0.3)' : 'rgba(248,113,113,0.35)'}` }}>
+            <span style={{ fontFamily: 'monospace' }}>{refundMsg.id.slice(0, 8)}</span> · {refundMsg.text}
+          </p>
+        )}
         {orders.recent.length === 0 ? <Empty /> : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 560, fontSize: 12 }}>
@@ -398,7 +415,7 @@ function OrdersSection({ orders, onChanged }: { orders: NonNullable<Stats['order
                       <td style={{ padding: '7px 8px', color: muted }}>{o.completed ? '리포트 완성' : o.started ? '질문 중' : '시작 전'}</td>
                       <td style={{ padding: '7px 8px', color: muted }}>{new Date(o.created_at).toLocaleString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
                       <td style={{ padding: '7px 8px', textAlign: 'right' }}>
-                        {o.status === 'paid' && <button onClick={() => refund(o.id)} style={{ fontSize: 11, padding: '3px 8px', borderRadius: 6, cursor: 'pointer', background: 'transparent', color: '#f87171', border: '1px solid rgba(248,113,113,0.4)' }}>{o.provider === 'admin' ? '취소' : '환불'}</button>}
+                        {o.status === 'paid' && <button onClick={() => refund(o.id)} disabled={refunding !== null} style={{ fontSize: 11, padding: '3px 8px', borderRadius: 6, cursor: refunding ? 'wait' : 'pointer', background: 'transparent', color: '#f87171', border: '1px solid rgba(248,113,113,0.4)', opacity: refunding && refunding !== o.id ? 0.5 : 1 }}>{refunding === o.id ? '처리 중…' : o.provider === 'admin' ? '취소' : '환불'}</button>}
                       </td>
                     </tr>
                   )
